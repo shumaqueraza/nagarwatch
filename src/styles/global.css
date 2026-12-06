@@ -1414,3 +1414,34 @@ table.queue td.num {
     display: revert !important;
   }
 }
+
+/* Access control ------------------------------------------------------------------------------- */
+.role-form {
+  display: grid;
+  gap: var(--s3);
+  max-width: 32rem;
+}
+
+.role-form .field {
+  margin-bottom: 0;
+}
+
+.role-list {
+  margin-top: var(--s4);
+  border-top: 1px solid var(--border);
+}
+
+.role-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.role-email {
+  font-size: var(--text-s);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}

@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { formatDate } from '../../lib/dates'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
 import { env } from '../../lib/env'
 import { AppError } from '../../lib/errors'
+import { adminListUserRoles, adminSetUserRole, type AdminRoleEntry } from '../../lib/api/admin'
 
 interface CleanupResult {
   mode: 'sweep'
@@ -19,6 +20,43 @@ export function AdminAccountPage() {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<CleanupResult | null>(null)
   const [cleanupError, setCleanupError] = useState<AppError | null>(null)
+  const [admins, setAdmins] = useState<AdminRoleEntry[]>([])
+  const [roleEmail, setRoleEmail] = useState('')
+  const [roleBusy, setRoleBusy] = useState(false)
+  const [roleError, setRoleError] = useState<AppError | null>(null)
+  const [roleNotice, setRoleNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    void adminListUserRoles()
+      .then((list) => {
+        if (active) setAdmins(list)
+      })
+      .catch((err) => {
+        if (active) {
+          setRoleError(err instanceof AppError ? err : new AppError('NETWORK', 'We could not load administrators. Please try again.'))
+        }
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const changeRole = async (email: string, targetRole: 'citizen' | 'admin') => {
+    setRoleBusy(true)
+    setRoleError(null)
+    setRoleNotice(null)
+    try {
+      const result = await adminSetUserRole(email, targetRole)
+      setRoleNotice(result.changed ? `${result.email} is now ${result.role}.` : `${result.email} already has that role.`)
+      if (result.changed) setRoleEmail('')
+      setAdmins(await adminListUserRoles())
+    } catch (err) {
+      setRoleError(err instanceof AppError ? err : new AppError('NETWORK', 'We could not reach the server. Check your connection and try again.'))
+    } finally {
+      setRoleBusy(false)
+    }
+  }
 
   const runCleanup = async () => {
     setBusy(true)
@@ -75,6 +113,86 @@ export function AdminAccountPage() {
             <dd>{formatDate(profile?.created_at)}</dd>
           </div>
         </dl>
+      </div>
+
+      <div className="card" style={{ marginTop: 'var(--s3)' }}>
+        <h2 style={{ fontSize: 'var(--h3)' }}>Access control</h2>
+        <p className="small muted" style={{ margin: 'var(--s2) 0 var(--s3)' }}>
+          Promote or remove administrators by email. Role checks happen in the database,
+          so only an administrator can use this. You cannot change your own role or remove
+          the last administrator.
+        </p>
+
+        <form
+          className="role-form"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void changeRole(roleEmail, 'admin')
+          }}
+        >
+          <div className="field">
+            <label htmlFor="role-email">Email address</label>
+            <input
+              id="role-email"
+              type="email"
+              value={roleEmail}
+              onChange={(e) => setRoleEmail(e.target.value)}
+              placeholder="person@example.com"
+              autoComplete="off"
+            />
+          </div>
+          <div className="inline-actions">
+            <button type="submit" className="btn btn-primary btn-sm" disabled={roleBusy || !roleEmail.trim()}>
+              Make admin
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={roleBusy || !roleEmail.trim()}
+              onClick={() => void changeRole(roleEmail, 'citizen')}
+            >
+              Remove admin
+            </button>
+          </div>
+        </form>
+
+        {admins.length > 0 && (
+          <ul className="role-list" aria-label="Current administrators">
+            {admins.map((entry) => {
+              const isSelf = entry.email.toLowerCase() === (session?.user?.email ?? '').toLowerCase()
+              return (
+                <li className="role-row" key={entry.email}>
+                  <span className="role-email">
+                    {entry.email}
+                    {entry.display_name ? ` · ${entry.display_name}` : ''}
+                    {entry.suspended ? ' (suspended)' : ''}
+                  </span>
+                  {!isSelf && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost-danger btn-sm"
+                      disabled={roleBusy}
+                      onClick={() => void changeRole(entry.email, 'citizen')}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {roleError && (
+          <p className="error-text" role="alert" style={{ marginTop: 'var(--s3)' }}>
+            {roleError.message}
+          </p>
+        )}
+        {roleNotice && (
+          <p className="small" role="status" style={{ marginTop: 'var(--s3)' }}>
+            {roleNotice}
+          </p>
+        )}
       </div>
 
       <div className="card" style={{ marginTop: 'var(--s3)' }}>
