@@ -1,15 +1,17 @@
 import { Link } from 'react-router-dom'
-import { ClipboardList } from 'lucide-react'
+import { CheckCircle2, ClipboardList, MapPinned, Plus } from 'lucide-react'
 import { getMyReports } from '../../lib/api/reports'
 import { ReportRow } from '../../components/ReportRow'
 import { EmptyState, Loading } from '../../components/EmptyState'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { useAuth } from '../../context/AuthContext'
 import { useAsyncData } from '../../hooks/useAsyncData'
+import { CATEGORIES } from '../../lib/categories'
+import { categoryIconSvg } from '../../lib/categoryIcons'
 import type { Paginated, ReportListItem } from '../../lib/types'
 import { relativeDays } from '../../lib/dates'
 
-/** Home: make reporting the obvious first action, then the citizen's own recent activity. */
+/** Home: the reporting action first, a real category gallery, then the citizen's own activity. */
 export function HomePage() {
   const { profile } = useAuth()
   const { data, error, loading, reload } = useAsyncData<Paginated<ReportListItem>>(
@@ -21,29 +23,84 @@ export function HomePage() {
 
   return (
     <>
-      <div className="page-header">
-        <h1>Report a waste problem in your area.</h1>
-        <p className="support">
-          Add the location and a few details. You can follow the report here.
+      <section className="home-hero">
+        <p className="hero-kicker">Civic waste reporting</p>
+        <h1>See a mess. <span>Report it.</span> Watch it get fixed.</h1>
+        <p className="hero-copy">
+          Pick a category, drop a pin, add a photo if you have one. The municipal team
+          reviews it and you follow every update here.
         </p>
-      </div>
+        <Link to="/report/new" className="btn btn-primary btn-lg">
+          <Plus aria-hidden="true" /> Report a problem
+        </Link>
+        <p className="hero-note">No phone number. No address form. Just the problem.</p>
+      </section>
 
-      <Link to="/report/new" className="btn btn-primary btn-lg btn-block">
-        Report a problem
-      </Link>
+      <section className="section" aria-labelledby="gallery-heading">
+        <div className="section-heading">
+          <div>
+            <h2 id="gallery-heading">What can you report?</h2>
+            <p className="support">Six things the municipal team handles. Choose the closest match.</p>
+          </div>
+        </div>
+
+        <div className="category-gallery">
+          {CATEGORIES.map((c, i) => (
+            <article className="gallery-card" key={c.id} style={{ animationDelay: `${i * 45}ms` }}>
+              <span
+                className="gallery-icon"
+                dangerouslySetInnerHTML={{ __html: categoryIconSvg(c.id) }}
+              />
+              <h3>{c.label}</h3>
+              <p>{c.hint}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="steps-heading">
+        <div className="section-heading">
+          <div>
+            <h2 id="steps-heading">How it works</h2>
+            <p className="support">Three steps. No guesswork.</p>
+          </div>
+        </div>
+
+        <ol className="step-list">
+          <li className="step-item">
+            <span className="step-icon"><ClipboardList aria-hidden="true" size={20} /></span>
+            <div>
+              <h3>Report</h3>
+              <p>Category, location, optional photo. About a minute.</p>
+            </div>
+          </li>
+          <li className="step-item">
+            <span className="step-icon"><MapPinned aria-hidden="true" size={20} /></span>
+            <div>
+              <h3>Track</h3>
+              <p>Your report moves through a public timeline you can see.</p>
+            </div>
+          </li>
+          <li className="step-item">
+            <span className="step-icon"><CheckCircle2 aria-hidden="true" size={20} /></span>
+            <div>
+              <h3>Resolved</h3>
+              <p>See what was done. If it is still wrong, ask for another look.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
 
       <section className="section" aria-labelledby="recent-heading">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--s3)' }}>
-          <h2 id="recent-heading">Your recent reports</h2>
-          {hasReports && (
-            <Link to="/reports" className="small">
-              See all
-            </Link>
-          )}
+        <div className="section-heading">
+          <div>
+            <h2 id="recent-heading">Your recent reports</h2>
+            <p className="support">Only you can see these.</p>
+          </div>
+          {hasReports && <Link to="/reports" className="small">See all</Link>}
         </div>
 
         {loading && <Loading label="Loading your reports…" />}
-
         {!loading && !!error && <ErrorBanner error={error} onRetry={reload} />}
 
         {!loading && !error && !hasReports && (
