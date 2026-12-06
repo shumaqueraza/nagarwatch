@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { FloatingDock } from './FloatingDock'
-import { ThemeToggle } from './ThemeToggle'
 import { ADMIN_DOCK_ITEMS, CITIZEN_DOCK_ITEMS } from '../lib/navigation'
 import { useAuth } from '../context/AuthContext'
 import type { ReactNode } from 'react'
@@ -30,7 +29,6 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="topbar-inner">
           <BrandMark />
-          <ThemeToggle />
           {isSignedIn ? (
             <Link to={isAdmin ? '/admin' : '/home'} className="btn btn-secondary btn-sm">
               Dashboard
@@ -62,7 +60,6 @@ export function CitizenLayout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="topbar-inner">
           <BrandMark to="/home" />
-          <ThemeToggle />
           <span className="small muted only-desktop" style={{ order: 3 }}>
             {profile?.display_name}
           </span>
@@ -88,7 +85,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="topbar-inner">
           <BrandMark to="/admin" />
-          <ThemeToggle />
           <span className="small muted only-desktop" style={{ order: 3 }}>
             {profile?.display_name}
           </span>

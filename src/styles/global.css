@@ -6,34 +6,35 @@
    ============================================================================= */
 
 :root {
-  /* Palette (contrast checked against WCAG 2.2 AA) */
-  --green-800: #166534;      /* primary actions: white text = 6.5:1 */
-  --green-900: #14532d;      /* hover */
-  --green-700: #1f7a43;      /* accents and icon surfaces */
-  --green-tint: #e8f1ea;     /* selected backgrounds */
-  --surface-alt: #fbfaf7;    /* gallery card surface */
-  --on-primary: #ffffff;     /* text on primary and danger buttons */
+  color-scheme: dark;
+  /* Dark-only palette. Contrast checked against WCAG 2.2 AA. */
+  --green-800: #3ecf7a;      /* primary accent, used with dark text */
+  --green-900: #31a862;      /* hover */
+  --green-700: #2fae66;      /* secondary accents */
+  --green-tint: #1b3326;
+  --surface-alt: #172019;
+  --on-primary: #06210f;     /* text on primary and danger buttons */
   --marker-border: #ffffff;  /* map marker ring, stays light over tiles */
-  --ink: #212b25;            /* main text on light surfaces: ~13:1 */
-  --ink-muted: #4d5850;      /* supporting text: ~7:1 on white */
-  --page: #f7f6f2;           /* warm off-white page background */
-  --surface: #ffffff;
-  --border: #d9d6cd;
-  --border-strong: #b8b4a7;
-  --amber-700: #9a5207;      /* attention / in progress: 5.5:1 on white */
-  --amber-tint: #fdf3e7;
-  --blue-700: #175cd3;       /* assigned: 5.4:1 on white */
-  --blue-tint: #eaf1fc;
-  --red-700: #b42318;        /* destructive / error: 5.9:1 on white */
-  --red-tint: #fdecea;
-  --ok-green: #22703f;
-  --ok-tint: #e9f4ec;
-  --pending: #6b7770;
-  --danger-hover: #991b1b;
-  --blue-border: #9cbcf0;
-  --amber-border: #e5b98c;
-  --ok-border: #9ecdb0;
-  --red-border: #e2a69f;
+  --ink: #e8efe9;
+  --ink-muted: #a9b8ae;
+  --page: #0b110d;
+  --surface: #151d18;
+  --border: #314138;
+  --border-strong: #4c5e52;
+  --amber-700: #f0b45e;
+  --amber-tint: #3a2a14;
+  --blue-700: #7db4ff;
+  --blue-tint: #16283f;
+  --red-700: #ff8a80;
+  --red-tint: #3a1c1a;
+  --ok-green: #69d38a;
+  --ok-tint: #183421;
+  --pending: #94a19a;
+  --danger-hover: #ff6f61;
+  --blue-border: #2d4c77;
+  --amber-border: #6a4a1f;
+  --ok-border: #2f6b43;
+  --red-border: #7a322c;
 
   /* Typography */
   --font: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
@@ -67,35 +68,6 @@
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --motion-fast: 160ms;
   --motion-normal: 220ms;
-}
-
-html[data-theme='dark'] {
-  color-scheme: dark;
-  --green-800: #3ecf7a;
-  --green-900: #31a862;
-  --green-tint: #1b3326;
-  --surface: #151d18;
-  --surface-alt: #1a241e;
-  --page: #0e1411;
-  --ink: #e8efe9;
-  --ink-muted: #a9b8ae;
-  --border: #314138;
-  --border-strong: #4c5e52;
-  --on-primary: #06210f;
-  --amber-700: #f0b45e;
-  --amber-tint: #3a2a14;
-  --blue-700: #7db4ff;
-  --blue-tint: #16283f;
-  --red-700: #ff8a80;
-  --red-tint: #3a1c1a;
-  --ok-green: #69d38a;
-  --ok-tint: #183421;
-  --pending: #94a19a;
-  --danger-hover: #ff6f61;
-  --blue-border: #2d4c77;
-  --amber-border: #6a4a1f;
-  --ok-border: #2f6b43;
-  --red-border: #7a322c;
 }
 
 /* Reset -------------------------------------------------------------------- */
@@ -1682,34 +1654,6 @@ table.queue td.num {
   color: var(--ink-muted);
 }
 
-/* Theme toggle ------------------------------------------------------------------------------ */
-.theme-toggle {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex: 0 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  transition: border-color var(--motion-fast) var(--ease-out),
-    background-color var(--motion-fast) var(--ease-out);
-}
-
-.theme-toggle:hover {
-  border-color: var(--green-800);
-  background: var(--green-tint);
-}
-
-.topbar .theme-toggle {
-  margin-left: auto;
-}
-
-.sidebar-footer .theme-toggle {
-  margin: var(--s3) 0;
-}
-
 /* Public landing ----------------------------------------------------------------------------- */
 .public-shell {
   min-height: 100dvh;
@@ -1720,10 +1664,6 @@ table.queue td.num {
   max-width: 72rem;
   margin: 0 auto;
   padding: 0 var(--s4) var(--s7);
-}
-
-.topbar .theme-toggle + .btn {
-  margin-left: var(--s2);
 }
 
 .landing-hero {
