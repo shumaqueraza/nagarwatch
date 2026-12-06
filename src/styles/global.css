@@ -1026,6 +1026,45 @@ select {
 .pin-resolved { background: var(--ok-green); }
 .pin-rejected { background: var(--red-700); }
 
+.map-marker {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: var(--shadow-dock);
+  color: #ffffff;
+}
+
+.map-marker svg {
+  width: 14px;
+  height: 14px;
+}
+
+.map-marker-pending { background: #6b7770; }
+.map-marker-assigned { background: var(--blue-700); }
+.map-marker-in_progress { background: var(--amber-700); }
+.map-marker-resolved { background: var(--ok-green); }
+.map-marker-rejected { background: var(--red-700); }
+.map-marker-location {
+  width: 28px;
+  height: 28px;
+  background: var(--green-800);
+}
+
+.map-legend .map-marker {
+  width: 18px;
+  height: 18px;
+  border-width: 1.5px;
+  flex: 0 0 auto;
+}
+
+.map-legend .map-marker svg {
+  width: 10px;
+  height: 10px;
+}
+
 .map-legend {
   display: flex;
   flex-wrap: wrap;

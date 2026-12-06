@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { env } from '../lib/env'
+import { locationMarkerHtml } from '../lib/mapIcons'
 
 export interface MiniMapProps {
   latitude: number
@@ -32,7 +33,13 @@ export function MiniMap({ latitude, longitude, label, zoom = 16 }: MiniMapProps)
       attribution: env.mapAttribution,
       maxZoom: 19,
     }).addTo(map)
-    L.marker([latitude, longitude], { keyboard: false, alt: label }).addTo(map)
+    const icon = L.divIcon({
+      className: '',
+      html: locationMarkerHtml,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+    })
+    L.marker([latitude, longitude], { icon, keyboard: false, alt: label }).addTo(map)
 
     mapRef.current = map
     return () => {
