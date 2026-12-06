@@ -1,141 +1,177 @@
-# NagarWatch
+# NagarWatch 🗑️
 
-A mobile-first civic waste-reporting and municipal issue-management web
-application. Residents submit structured reports about local waste problems;
-municipal administrators review, prioritise, assign, track, and document their
-resolution.
+A waste-reporting app for people who would rather tap a photo than sit through a council meeting.
 
-Two roles, no public incident browsing in v1:
+Citizens report the mess. Municipal staff work the queue. Nobody calls it a platform.
 
-- **Citizen** — submits reports (category, location, optional photo) and tracks
-  only their own reports with a public status timeline.
-- **Administrator** — manages all reports from a queue and an incident map,
-  confirms category/severity, assigns teams, updates statuses with allowed
-  transitions, adds public updates and private internal notes, and handles
-  citizen "still not resolved" review requests.
+---
 
-## Feature list
+## The short version 👀
 
-- Email/password authentication with a server-created profile; the first
-  administrator is promoted through the Supabase SQL editor (never from the
-  browser).
-- **Idempotent report submission** — one `client_request_id` per logical
-  submission; network retries can never create duplicate rows
-  (enforced by a database unique constraint and `create_report` RPC).
-- **Client-side image pipeline** (browser-native Canvas only): validate →
-  decode → resize to ≤1600 px longest edge → re-encode JPEG at configurable
-  quality → preview before upload. Re-encoding strips EXIF/GPS metadata.
-- **Private image storage** — one private Supabase Storage bucket
-  (`report-images`), JPEG-only, 5 MB cap, storage RLS policies, short-lived
-  signed URLs for viewing; database paths never public URLs.
-- **Optional Gemini analysis** — server-side only via an Edge Function,
-  explicit per-photo consent, atomic job claiming with a lease, per-user and
-  global quotas, validated structured suggestions stored separately from
-  administrator-confirmed values. The app is fully usable without AI.
-- **Server-enforced rate limits** — 3 reports / 10 minutes and 10 reports /
-  day per user, plus AI job quotas, all in atomic database RPCs.
-- **Optimistic concurrency** — admin updates carry `expected_version`;
-  conflicting writes get a `VERSION_CONFLICT` and the UI offers a reload.
-  Never a silent overwrite.
-- **Append-only timeline** — public updates for citizens, internal notes that
-  citizens can never query; status transitions validated in the database.
-- **Citizen re-review requests** — "Still not resolved" on resolved reports
-  with one-open-request spam protection; admins can acknowledge, dismiss, or
-  reopen with a required justification.
-- **Administrator incident map** (the only all-reports map) — Leaflet +
-  OpenStreetMap tiles, status legend, filters, visible attribution.
-- Responsive UI (320 px → 1920 px), labelled floating mobile dock that yields
-  to the on-screen keyboard, desktop header/sidebar navigation, WCAG 2.2 AA
-  targets (contrast, focus visibility, 48 px touch targets, reduced motion).
+Think of it as a group chat for garbage. Except the messages are proper database rows, nobody can edit history, and the bouncer at the door checks IDs.
 
-## Architecture
+**Citizens** sign up, pick a category, drop a pin, add an optional photo, and submit. Then they watch the report move through a public timeline: `pending`, `assigned`, `in progress`, `resolved`. If the mess is still there, they say "still not resolved" and an admin has to deal with it.
 
-```
-Browser (React 19 + TypeScript + Vite)
-  ├─ Citizen pages: Home, New report, My reports, Report detail, Profile
-  └─ Admin pages: Overview, Reports queue, Review console, Incident map, Account
-        │  HTTPS, anon/publishable key + user JWT only
-        ▼
-Supabase (free tier)
-  ├─ Auth (email/password)
-  ├─ PostgreSQL + Row Level Security
-  │    ├─ tables: profiles, reports, report_updates, report_images,
-  │    │          report_review_requests, ai_analysis_jobs, rate_limit_buckets
-  │    └─ security-definer RPCs: create_report, attach_report_image,
-  │             get_my_reports, get_my_report_detail, citizen_request_review,
-  │             admin_list_reports, admin_get_report, admin_update_report,
-  │             admin_review_request, admin_get_map_reports, admin_get_overview,
-  │             claim_ai_job / finish_ai_job (service-role only)
-  ├─ Storage: private bucket `report-images` with RLS policies
-  └─ Edge Functions (Deno, service-role key stays here)
-       ├─ report-ai-analysis   → downloads the private photo, calls Gemini,
-       │                         validates + stores the suggestion
-       └─ cleanup-report-images → admin storage/DB reconciliation
+**Administrators** get the queue, an incident map, status controls, internal notes, review requests, and a record of what actually happened.
 
-Maps: Leaflet + OpenStreetMap standard tiles (configurable tile URL).
-Hosting: Cloudflare Pages (free subdomain, SPA fallback via public/_redirects).
-```
+There is no public incident map in v1. The map is admin only. The internet does not need to see every pile of rubbish in town.
 
-## Project layout
+---
+
+## What we deliberately didn't build 🚫
+
+This part matters as much as the feature list. No:
+
+- fake dashboards with made-up percentages
+- AI magic that quietly decides things
+- chatbot avatars, sparkles, or confetti after you report a bin
+- worker GPS tracking, leaderboards, likes, comments, or points
+- public browsing of everyone's reports
+- mysterious buttons that only change local state
+- gradients, glassmorphism, and other dribbble-daydream styling
+
+If a number appears on screen, it came from the database. If AI says something, it wears a big **Unverified suggestion** label like a rumour that still needs a grown-up to check it.
+
+---
+
+## The stack (boring on purpose) 🧱
+
+| Piece | What it is |
+|---|---|
+| Frontend | React 19, TypeScript, Vite 8 |
+| Backend | Supabase Free: Auth, Postgres plus RLS, private Storage, Deno Edge Functions |
+| Map | Leaflet and OpenStreetMap tiles, visible attribution, no bulk downloading |
+| Hosting | Cloudflare Pages Free, with `public/_redirects` for deep links |
+| Budget | ₹0 / $0. No paid APIs, no paid maps, no "just add a card" |
+
+Vite 8 needs Node 20.19 or newer. The `.nvmrc` file pins 22.23.4 for build hosts. Your local Node can be newer.
+
+---
+
+## Architecture, minus the PowerPoint arrows 🧭
 
 ```
-├── src/                     React app (pages, components, lib, hooks, styles)
-├── supabase/
-│   ├── migrations/          12 ordered SQL migrations (all of the above)
-│   └── functions/           report-ai-analysis, cleanup-report-images
-├── e2e/                     Playwright end-to-end specs (env-gated)
-├── tools/                   db-smoke.mjs + local Supabase emulation stub
-│                            (runs migrations + 83 security assertions on a
-│                            disposable PostgreSQL 17 - no cloud needed)
-├── SETUP_GUIDE.md           step-by-step setup from this folder to hosting
-├── SECURITY.md              trust boundaries, RLS, secret handling, limits
-└── DESIGN_RESEARCH.md       UI research record behind the design decisions
+Browser (React, running on the user's phone)
+  |  URL, publishable key, user JWT
+  v
+Cloudflare Pages  serves index.html, JS, CSS
+  |
+  v
+Supabase
+  +-- Auth              email/password sessions
+  +-- Postgres + RLS    reports, timeline, rate limits
+  +-- Storage           private report-images bucket
+  +-- Edge Functions    Gemini analysis, cleanup sweep
 ```
 
-## Local development quick start
+You run no server of your own. The browser talks to Supabase directly, and Row Level Security decides what it may touch.
 
-```bash
+That is the whole trick. The publishable key in the bundle is meant to be readable. The service-role key and Gemini key stay on Supabase's side, where they belong.
+
+---
+
+## Keys: public versus secret 🔑
+
+| Value | Browser? | Notes |
+|---|---|---|
+| `VITE_SUPABASE_URL` | Yes | Public project URL |
+| `VITE_SUPABASE_ANON_KEY` | Yes | Put your `sb_publishable_...` key here. Old env name, new key works fine. |
+| `SUPABASE_SECRET_KEY` | Never | Bypasses RLS. Edge Function secrets only. Rotate it immediately if leaked. |
+| `GEMINI_API_KEY` | Never | Edge Function secret only. Optional feature. |
+| `SUPABASE_JWKS_URL` | No | Not used here. |
+
+Anything prefixed `VITE_` gets baked into the JavaScript bundle. Treat it like a poster on a public wall, not a diary.
+
+Supabase is deprecating the old JWT style anon and service-role keys in early 2027. The publishable and secret keys are the current path.
+
+---
+
+## Get going 🏃
+
+### Locally, if you care
+
+```powershell
 npm install
-cp .env.example .env.local    # Windows PowerShell: Copy-Item .env.example .env.local
-# …fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (see SETUP_GUIDE.md)
+Copy-Item .env.example .env.local
+# add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
 npm run dev
 ```
 
-Open the printed local URL (default <http://localhost:5173>).
+Open <http://localhost:5173>. Backend pages will complain until Supabase is set up. That is the app being honest, not broken.
 
-## Scripts
+### Actually shipping it 🚀
+
+The full walkthrough lives in **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**. The gist:
+
+1. Create a free Supabase project. Copy the URL and publishable key.
+2. Apply the 12 migrations with `npx supabase db push --remote`, or paste them into the SQL editor in order.
+3. Set Auth redirect URLs for localhost and, later, your production domain.
+4. Sign up your admin account normally. Promote it in the SQL Editor, never from the browser.
+5. Optionally set Gemini secrets and deploy the two Edge Functions.
+6. Connect the GitHub repo to Cloudflare Pages. Build command: `npm run build`. Output: `dist`. Add the two `VITE_` variables in Pages settings.
+7. Add `https://<your-project>.pages.dev/**` to Supabase Auth redirect URLs.
+8. Test the flows. Yes, actually test them.
+
+Direct upload works too. Run `npm run build` locally and drag `dist/` into Cloudflare. Since the repo is already on GitHub, letting Cloudflare build is less fiddly.
+
+---
+
+## Scripts you'll actually use 🛠️
 
 | Command | What it does |
-| --- | --- |
+|---|---|
 | `npm run dev` | Vite dev server with hot reload |
-| `npm run build` | TypeScript build (`tsc -b`) + production bundle to `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | `tsc -b` over the app and node configs |
-| `npm run lint` | ESLint (flat config, typescript-eslint + react-hooks) |
-| `npm run test` | Vitest unit/component tests (83 tests) |
-| `npm run test:watch` | Vitest in watch mode |
-| `npm run e2e` | Playwright E2E (skips with a clear message without credentials) |
-| `npm run db:smoke` | Applies all migrations to a disposable local PostgreSQL and runs 83 database/security assertions |
+| `npm run build` | Type-check, then production bundle into `dist/` |
+| `npm run preview` | Serve `dist/` locally |
+| `npm run typecheck` | `tsc -b` |
+| `npm run lint` | ESLint |
+| `npm run test` | 83 unit and component tests |
+| `npm run db:smoke` | 83 database and security checks on a disposable Postgres 17. Works on Windows, Linux, and macOS. |
+| `npm run e2e` | Playwright journeys. Skips with a clear message unless you supply test accounts. |
 
-## Verification status (as built)
+`npm run build` prints a warning about a chunk over 500 kB. Fine. Code-splitting is a later problem, not a launch blocker.
 
-- `npm run typecheck` — clean.
-- `npm run lint` — clean.
-- `npm run test` — 83/83 passing.
-- `npm run db:smoke` — 83/83 assertions passing against real PostgreSQL 17
-  (RLS isolation, idempotency, rate limits, transition rules, concurrency,
-  storage policies, AI job protocol).
-- `npm run build` — production bundle builds (one warning: single 727 kB
-  chunk; harmless for a demo, code-splitting left as future work).
-- `npm run e2e` — written for the PRD's 20 scenarios; requires a configured
-  Supabase + test accounts (documented), otherwise skips with a clear reason.
+---
 
-## Documentation
+## Things the app is stubborn about 😤
 
-- **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** — everything needed before hosting:
-  accounts, migrations, storage, secrets, Gemini, deployment, testing,
-  troubleshooting, maintenance.
-- **[SECURITY.md](./SECURITY.md)** — roles, trust boundaries, RLS approach,
-  abuse controls, image privacy, known limitations.
-- **[DESIGN_RESEARCH.md](./DESIGN_RESEARCH.md)** — the research performed
-  before the UI was designed, with sources and rejected patterns.
+- **One report per retry.** A `client_request_id` plus a UNIQUE constraint stops network hiccups from creating duplicates. It solves the Groundhog Day problem, with receipts.
+- **Photos shrink before upload.** Source image, Canvas, 1600 px longest edge, JPEG, preview, upload. EXIF and GPS get stripped on the way. The bucket is private and rejects anything that is not JPEG or is over 5 MB.
+- **Admin updates carry a version number.** Two admins editing the same report won't silently overwrite each other. One gets a `VERSION_CONFLICT` and a reload button. Nobody likes a surprise overwrite.
+- **The timeline only grows.** Citizens get public updates. Internal notes stay internal. Even Hermione can't quietly edit it afterwards.
+- **Rate limits live on the server.** Three reports per 10 minutes, ten per day, plus AI quotas. Atomic database functions enforce them, not a helpful little checkbox.
+- **AI is optional and labelled.** Consent starts unchecked. The suggestion is stored separately and never sets status, assigns teams, or rejects anything. Manual review works exactly the same without it.
+
+---
+
+## Free-tier reality check 🧾
+
+- Supabase Free pauses a project after about a week of inactivity. Restore it from the dashboard. Set a reminder if this is a demo.
+- Free Supabase has no automatic backups. Export manually when it matters.
+- Gemini Free Tier may use submitted content to improve Google products. The consent checkbox says so out loud.
+- OpenStreetMap standard tiles are best effort with no SLA. Visible attribution is non-negotiable and bulk downloading is not allowed.
+
+Features degrade gracefully. Hit a quota and that feature stops with a plain-language message. No silent upgrade, no surprise credit card.
+
+---
+
+## Docs 📚
+
+- **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**, step by step from empty folder to hosted, L1 through L10
+- **[SECURITY.md](./SECURITY.md)**, roles, trust boundaries, RLS, secrets, image privacy
+- **[DESIGN_RESEARCH.md](./DESIGN_RESEARCH.md)**, what was researched before a single button was styled
+- **[NAGARWATCH_AI_AGENT_PRD.md](./NAGARWATCH_AI_AGENT_PRD.md)**, the build contract this thing was held to
+
+---
+
+## Sources I actually checked 🔎
+
+- [Supabase API keys](https://supabase.com/docs/guides/api/api-keys): publishable versus secret keys, and the 2027 deprecation
+- [Cloudflare Pages limits](https://developers.cloudflare.com/pages/platform/limits/): 500 builds a month, 20k files, 25 MiB per asset
+- [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/): attribution, no scraping, no SLA
+- [GOV.UK form structure](https://www.gov.uk/service-manual/design/form-structure): question protocol and one thing per page
+- [How to write without sounding like AI](https://georgekao.substack.com/p/how-to-write-without-sounding-like): contractions, rhythm, specificity
+- [How to avoid sounding like AI](https://www.howtogeek.com/how-to-avoid-sounding-like-ai-in-your-writing): contractions, varied sentences, real examples
+- [How to spot AI writing by its em dashes](https://www.popularai.org/p/how-to-spot-ai-writing-by-its-em-dashes-and-punch-up-punctuation): why dash density reads as generated
+
+It is not glamorous work. Somebody still has to take the bins out. This just makes it easier to ask. 🧹
