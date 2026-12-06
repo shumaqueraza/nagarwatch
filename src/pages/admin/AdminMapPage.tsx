@@ -154,11 +154,9 @@ export function AdminMapPage() {
       {loading && <Loading label="Loading map data…" />}
       {!loading && !!error && <ErrorBanner error={error} onRetry={reload} />}
 
-      {!loading && !error && reports && (
-        <div className="map-wrap map-full">
-          <div ref={containerRef} />
-        </div>
-      )}
+      <div className="map-wrap map-full">
+        <div ref={containerRef} />
+      </div>
 
       {!loading && !error && reports?.length === 0 && (
         <p className="muted" style={{ marginTop: 'var(--s3)' }}>
