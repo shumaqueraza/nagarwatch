@@ -44,7 +44,7 @@ export function SignUpPage() {
       setNeedsConfirmation(true)
       return
     }
-    navigate('/', { replace: true })
+    navigate('/home', { replace: true })
   }
 
   if (needsConfirmation) {

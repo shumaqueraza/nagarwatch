@@ -29,7 +29,7 @@ export function SignInPage() {
       setError(authErrorMessage(signInError.message))
       return
     }
-    navigate('/', { replace: true })
+    navigate('/home', { replace: true })
   }
 
   const resetPassword = async () => {

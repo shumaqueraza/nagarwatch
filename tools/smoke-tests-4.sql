@@ -321,5 +321,67 @@ select smoke.assert(
   'report-images bucket is private, JPEG-only, 5 MB limit'
 );
 
+-- Admin role management (migration 14).
+-- @@
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+
+select smoke.expect_error(
+  $$select public.admin_set_user_role('vikram@example.com', 'admin')$$,
+  'FORBIDDEN',
+  'citizen cannot promote another user'
+);
+select smoke.expect_error(
+  $$select public.admin_list_user_roles()$$,
+  'FORBIDDEN',
+  'citizen cannot list administrators'
+);
+commit;
+
+-- @@
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+
+select smoke.assert(
+  (select public.admin_set_user_role('VIKRAM@EXAMPLE.COM', 'admin') ->> 'changed') = 'true',
+  'admin can promote a user by email'
+);
+select smoke.assert(
+  (select role from public.profiles where id = '22222222-2222-2222-2222-222222222222') = 'admin',
+  'promotion changes the profile role'
+);
+select smoke.assert(
+  (select jsonb_array_length(public.admin_list_user_roles()) = 2),
+  'admin list includes the promoted user'
+);
+select smoke.expect_error(
+  $$select public.admin_set_user_role('admin@example.com', 'citizen')$$,
+  'SELF_DEMOTE',
+  'admin cannot demote themselves'
+);
+select smoke.expect_error(
+  $$select public.admin_set_user_role('vikram@example.com', 'mayor')$$,
+  'INVALID_ROLE',
+  'unknown target role rejected'
+);
+commit;
+
+-- @@
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
+
+select smoke.assert(
+  (select public.admin_set_user_role('vikram@example.com', 'citizen') ->> 'changed') = 'true',
+  'admin can demote another administrator'
+);
+select smoke.assert(
+  (select role from public.profiles where id = '22222222-2222-2222-2222-222222222222') = 'citizen',
+  'demotion restores the citizen role'
+);
+commit;
+
 -- Final summary is printed by tools/db-smoke.mjs.
 commit;

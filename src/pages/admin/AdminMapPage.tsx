@@ -10,6 +10,7 @@ import { CATEGORIES, categoryLabel } from '../../lib/categories'
 import { STATUS_LABELS } from '../../lib/status'
 import { shortId } from '../../lib/ids'
 import { env } from '../../lib/env'
+import { statusIconSvg, statusMarkerHtml } from '../../lib/mapIcons'
 import { STATUS_IDS, type CategoryId, type MapReport, type SeverityId, type StatusId } from '../../lib/types'
 
 /**
@@ -66,9 +67,9 @@ export function AdminMapPage() {
     for (const r of reports ?? []) {
       const icon = L.divIcon({
         className: '',
-        html: `<span class="pin pin-${r.status}" style="display:block;width:16px;height:16px"></span>`,
-        iconSize: [16, 16],
-        iconAnchor: [8, 8],
+        html: statusMarkerHtml(r.status),
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
       })
       const marker = L.marker([r.latitude, r.longitude], { icon, keyboard: true, alt: `Report ${shortId(r.id)} marker` })
       marker.bindPopup(
@@ -145,7 +146,10 @@ export function AdminMapPage() {
       <div className="map-legend" aria-label="Marker color legend">
         {STATUS_IDS.map((s) => (
           <span key={s}>
-            <i className={`pin pin-${s}`} style={{ display: 'inline-block', width: 12, height: 12 }} />
+            <span
+              className={`map-marker map-marker-${s}`}
+              dangerouslySetInnerHTML={{ __html: statusIconSvg(s) }}
+            />
             {STATUS_LABELS[s]}
           </span>
         ))}
@@ -154,11 +158,9 @@ export function AdminMapPage() {
       {loading && <Loading label="Loading map data…" />}
       {!loading && !!error && <ErrorBanner error={error} onRetry={reload} />}
 
-      {!loading && !error && reports && (
-        <div className="map-wrap map-full">
-          <div ref={containerRef} />
-        </div>
-      )}
+      <div className="map-wrap map-full">
+        <div ref={containerRef} />
+      </div>
 
       {!loading && !error && reports?.length === 0 && (
         <p className="muted" style={{ marginTop: 'var(--s3)' }}>

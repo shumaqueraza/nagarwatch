@@ -3,6 +3,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { Crosshair, MapPin } from 'lucide-react'
 import { env } from '../lib/env'
+import { locationMarkerHtml } from '../lib/mapIcons'
 
 export interface LocationPickerProps {
   latitude: number | null
@@ -38,7 +39,13 @@ export function LocationPicker({ latitude, longitude, accuracyMeters, onChange }
     if (markerRef.current) {
       markerRef.current.setLatLng([lat, lng])
     } else {
-      markerRef.current = L.marker([lat, lng], { draggable: true, keyboard: true }).addTo(map)
+      const icon = L.divIcon({
+        className: '',
+        html: locationMarkerHtml,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      })
+      markerRef.current = L.marker([lat, lng], { icon, draggable: true, keyboard: true }).addTo(map)
       markerRef.current.on('dragend', () => {
         const pos = markerRef.current!.getLatLng()
         onChangeRef.current(pos.lat, pos.lng, null)

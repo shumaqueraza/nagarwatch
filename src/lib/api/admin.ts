@@ -104,6 +104,38 @@ export async function adminGetOverview(): Promise<AdminOverview> {
   return data as AdminOverview
 }
 
+export interface AdminRoleEntry {
+  email: string
+  display_name: string | null
+  suspended: boolean
+}
+
+export interface RoleChangeResult {
+  email: string
+  role: 'citizen' | 'admin'
+  changed: boolean
+}
+
+/** Current administrators. The RPC re-checks admin rights in the database. */
+export async function adminListUserRoles(): Promise<AdminRoleEntry[]> {
+  const { data, error } = await supabase.rpc('admin_list_user_roles')
+  if (error) throw toAppError(error)
+  return (data ?? []) as AdminRoleEntry[]
+}
+
+/** Promote or demote an account by email. Self-demotion is blocked by the RPC. */
+export async function adminSetUserRole(
+  email: string,
+  targetRole: 'citizen' | 'admin',
+): Promise<RoleChangeResult> {
+  const { data, error } = await supabase.rpc('admin_set_user_role', {
+    p_email: email,
+    p_target_role: targetRole,
+  })
+  if (error) throw toAppError(error)
+  return data as RoleChangeResult
+}
+
 /** Distinct team names from history, used as datalist suggestions. */
 export async function adminTeamSuggestions(): Promise<string[]> {
   const { data, error } = await supabase
