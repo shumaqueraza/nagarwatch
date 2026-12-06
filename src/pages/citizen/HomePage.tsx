@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ClipboardList, MapPinned, Plus } from 'lucide-react'
+import { ClipboardList, Plus } from 'lucide-react'
 import { getMyReports } from '../../lib/api/reports'
 import { ReportRow } from '../../components/ReportRow'
 import { EmptyState, Loading } from '../../components/EmptyState'
@@ -11,7 +11,7 @@ import { categoryIconSvg } from '../../lib/categoryIcons'
 import type { Paginated, ReportListItem } from '../../lib/types'
 import { relativeDays } from '../../lib/dates'
 
-/** Home: the reporting action first, a real category gallery, then the citizen's own activity. */
+/** Citizen dashboard: report first, quick categories, then the citizen's own activity. */
 export function HomePage() {
   const { profile } = useAuth()
   const { data, error, loading, reload } = useAsyncData<Paginated<ReportListItem>>(
@@ -23,72 +23,32 @@ export function HomePage() {
 
   return (
     <>
-      <section className="home-hero">
-        <p className="hero-kicker">Civic waste reporting</p>
-        <h1>See a mess. <span>Report it.</span> Watch it get fixed.</h1>
-        <p className="hero-copy">
-          Pick a category, drop a pin, add a photo if you have one. The municipal team
-          reviews it and you follow every update here.
-        </p>
+      <section className="dashboard-hero">
+        <div>
+          <p className="hero-kicker">Citizen dashboard</p>
+          <h1>
+            Hi{profile?.display_name ? `, ${profile.display_name}` : ''}.{' '}
+            <span>Something needs reporting?</span>
+          </h1>
+          <p className="support">Pick a category, drop a pin, add a photo if you have one.</p>
+        </div>
         <Link to="/report/new" className="btn btn-primary btn-lg">
           <Plus aria-hidden="true" /> Report a problem
         </Link>
-        <p className="hero-note">No phone number. No address form. Just the problem.</p>
       </section>
 
-      <section className="section" aria-labelledby="gallery-heading">
+      <section className="section" aria-labelledby="quick-heading">
         <div className="section-heading">
-          <div>
-            <h2 id="gallery-heading">What can you report?</h2>
-            <p className="support">Six things the municipal team handles. Choose the closest match.</p>
-          </div>
+          <h2 id="quick-heading">Quick start</h2>
         </div>
-
-        <div className="category-gallery">
-          {CATEGORIES.map((c, i) => (
-            <article className="gallery-card" key={c.id} style={{ animationDelay: `${i * 45}ms` }}>
-              <span
-                className="gallery-icon"
-                dangerouslySetInnerHTML={{ __html: categoryIconSvg(c.id) }}
-              />
-              <h3>{c.label}</h3>
-              <p>{c.hint}</p>
-            </article>
+        <div className="quick-categories">
+          {CATEGORIES.map((c) => (
+            <Link className="quick-category" to="/report/new" key={c.id}>
+              <span className="gallery-icon" dangerouslySetInnerHTML={{ __html: categoryIconSvg(c.id) }} />
+              <span>{c.label}</span>
+            </Link>
           ))}
         </div>
-      </section>
-
-      <section className="section" aria-labelledby="steps-heading">
-        <div className="section-heading">
-          <div>
-            <h2 id="steps-heading">How it works</h2>
-            <p className="support">Three steps. No guesswork.</p>
-          </div>
-        </div>
-
-        <ol className="step-list">
-          <li className="step-item">
-            <span className="step-icon"><ClipboardList aria-hidden="true" size={20} /></span>
-            <div>
-              <h3>Report</h3>
-              <p>Category, location, optional photo. About a minute.</p>
-            </div>
-          </li>
-          <li className="step-item">
-            <span className="step-icon"><MapPinned aria-hidden="true" size={20} /></span>
-            <div>
-              <h3>Track</h3>
-              <p>Your report moves through a public timeline you can see.</p>
-            </div>
-          </li>
-          <li className="step-item">
-            <span className="step-icon"><CheckCircle2 aria-hidden="true" size={20} /></span>
-            <div>
-              <h3>Resolved</h3>
-              <p>See what was done. If it is still wrong, ask for another look.</p>
-            </div>
-          </li>
-        </ol>
       </section>
 
       <section className="section" aria-labelledby="recent-heading">
@@ -108,11 +68,7 @@ export function HomePage() {
             icon={<ClipboardList aria-hidden="true" />}
             title="You haven't submitted any reports yet"
             body="When you report a waste problem, it will appear here and you can follow its progress."
-            action={
-              <Link to="/report/new" className="btn btn-primary">
-                Report a problem
-              </Link>
-            }
+            action={<Link to="/report/new" className="btn btn-primary">Report a problem</Link>}
           />
         )}
 

@@ -10,7 +10,7 @@ export interface DockItem {
 }
 
 export const CITIZEN_DOCK_ITEMS: DockItem[] = [
-  { to: '/', label: 'Home', icon: Home, end: true },
+  { to: '/home', label: 'Home', icon: Home, end: true },
   { to: '/reports', label: 'My reports', icon: ClipboardList },
   { to: '/report/new', label: 'Report', icon: PlusCircle, primary: true },
   { to: '/profile', label: 'Profile', icon: User },

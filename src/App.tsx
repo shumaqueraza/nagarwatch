@@ -1,10 +1,11 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
-import { AdminLayout, CitizenLayout } from './components/Layout'
+import { AdminLayout, CitizenLayout, PublicLayout } from './components/Layout'
 import { EmptyState, Loading } from './components/EmptyState'
 import { useScrollTopOnNavigate } from './hooks/useLoadState'
 import { SignUpPage } from './pages/auth/SignUpPage'
 import { SignInPage } from './pages/auth/SignInPage'
+import { LandingPage } from './pages/LandingPage'
 import { HomePage } from './pages/citizen/HomePage'
 import { NewReportPage } from './pages/citizen/NewReportPage'
 import { MyReportsPage } from './pages/citizen/MyReportsPage'
@@ -47,7 +48,7 @@ function SessionLanding() {
   const { initializing, isSignedIn, isAdmin } = useAuth()
   if (initializing) return <Loading label="Loading…" />
   if (!isSignedIn) return <SignInPage />
-  return <Navigate to={isAdmin ? '/admin' : '/'} replace />
+  return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
 }
 
 function AuthRoutes() {
@@ -59,6 +60,14 @@ function AuthRoutes() {
 
       <Route
         path="/"
+        element={
+          <PublicLayout>
+            <LandingPage />
+          </PublicLayout>
+        }
+      />
+      <Route
+        path="/home"
         element={
           <RequireAuth>
             <CitizenLayout>

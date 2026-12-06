@@ -26,7 +26,7 @@ describe('FloatingDock (PRD Part D1 / J4)', () => {
 
   it('links every item to its route', () => {
     renderDock()
-    expect(screen.getByRole('link', { name: /Home/ })).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: /Home/ })).toHaveAttribute('href', '/home')
     expect(screen.getByRole('link', { name: /My reports/ })).toHaveAttribute('href', '/reports')
     expect(screen.getByRole('link', { name: /Report/ })).toHaveAttribute('href', '/report/new')
     expect(screen.getByRole('link', { name: /Profile/ })).toHaveAttribute('href', '/profile')
