@@ -1,0 +1,54 @@
+{
+  "name": "nagarwatch",
+  "description": "NagarWatch - mobile-first civic waste-reporting and municipal issue-management app",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "db:smoke": "node tools/db-smoke.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.88.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.65.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/leaflet": "^1.9.20",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^16.4.0",
+    "jsdom": "^31.0.1",
+    "pg": "^8.23.1",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/darwin-arm64": "^17.12.0-beta.19",
+    "@embedded-postgres/darwin-x64": "^17.12.0-beta.19",
+    "@embedded-postgres/linux-x64": "^17.12.0-beta.19",
+    "@embedded-postgres/windows-x64": "^17.12.0-beta.19"
+  }
+}

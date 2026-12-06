@@ -1,0 +1,9 @@
+# Minimal Supabase CLI project configuration for NagarWatch.
+# The CLI reads project credentials from `supabase link`, not from this file.
+project_id = "nagarwatch"
+
+[functions.report-ai-analysis]
+# JWT verification happens inside the function (so that CORS preflights and
+# structured JSON 401 responses work in every environment). The function
+# always validates the caller's access token before doing anything.
+verify_jwt = false

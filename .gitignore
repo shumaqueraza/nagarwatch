@@ -1,0 +1,23 @@
+# Local environment files - never commit real keys
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Test / tooling output
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Local smoke-test database files
+tools/.pgdata/
+tools/pglog.txt
+
+# OS / editor
+.DS_Store
+Thumbs.db
