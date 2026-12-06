@@ -1076,10 +1076,15 @@ select {
   color: var(--ink-muted);
 }
 
-.map-legend span {
+.map-legend > span {
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
+  line-height: 1;
+}
+
+.map-legend .map-marker {
+  display: grid;
 }
 
 .map-legend i {
