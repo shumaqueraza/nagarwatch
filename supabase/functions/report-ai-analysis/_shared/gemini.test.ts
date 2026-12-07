@@ -106,7 +106,7 @@ describe('parseAiLimits (configurable, conservative defaults)', () => {
     expect(limits.globalDaily).toBe(200)
     expect(limits.leaseSeconds).toBe(180)
     expect(limits.maxAttempts).toBe(3)
-    expect(limits.model).toBe('gemini-2.5-flash')
+    expect(limits.model).toBe('gemini-3.5-flash-lite')
   })
 
   it('parses and clamps configured values', () => {
@@ -116,13 +116,13 @@ describe('parseAiLimits (configurable, conservative defaults)', () => {
       AI_GLOBAL_DAILY: '500',
       AI_LEASE_SECONDS: '300',
       AI_MAX_ATTEMPTS: '2',
-      GEMINI_MODEL: 'gemini-2.0-flash',
+      GEMINI_MODEL: 'gemini-3.6-flash',
     })
     expect(limits.userHourly).toBe(10)
     expect(limits.globalDaily).toBe(500)
     expect(limits.leaseSeconds).toBe(300)
     expect(limits.maxAttempts).toBe(2)
-    expect(limits.model).toBe('gemini-2.0-flash')
+    expect(limits.model).toBe('gemini-3.6-flash')
   })
 
   it('falls back to defaults for invalid values', () => {

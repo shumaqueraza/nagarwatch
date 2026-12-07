@@ -21,6 +21,12 @@ export interface AiLimits {
   maxAttempts: number
   /** Gemini model id (configurable; default a broadly available free model). */
   model: string
+  // Default is gemini-3.5-flash-lite: on the Gemini free tier the Flash-Lite
+  // family carries by far the largest daily allowance (measured 2026-12-07:
+  // ~500 requests/day and ~15 RPM, versus ~20 requests/day for the Flash
+  // models), which is the binding constraint for a voluntary add-on. Google
+  // no longer publishes per-model free-tier tables and points to AI Studio
+  // (https://ai.google.dev/gemini-api/docs/rate-limits); confirm in the console.
 }
 
 function parsePositiveInt(value: string | undefined, fallback: number, max: number): number {
@@ -36,7 +42,7 @@ export function parseAiLimits(env: Record<string, string | undefined>): AiLimits
     globalDaily: parsePositiveInt(env.AI_GLOBAL_DAILY, 200, 10000),
     leaseSeconds: parsePositiveInt(env.AI_LEASE_SECONDS, 180, 600),
     maxAttempts: parsePositiveInt(env.AI_MAX_ATTEMPTS, 3, 10),
-    model: (env.GEMINI_MODEL && env.GEMINI_MODEL.trim()) || 'gemini-2.5-flash',
+    model: (env.GEMINI_MODEL && env.GEMINI_MODEL.trim()) || 'gemini-3.5-flash-lite',
   }
 }
 

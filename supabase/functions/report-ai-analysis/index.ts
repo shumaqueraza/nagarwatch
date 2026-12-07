@@ -138,7 +138,18 @@ async function callGemini(
       if (res.status === 429) {
         return { ok: false, code: 'AI_QUOTA_EXCEEDED', message: 'The AI service quota is exhausted for now. Manual review continues as usual.' }
       }
-      if (res.status === 400 || res.status === 401 || res.status === 403) {
+      if (res.status === 400) {
+        // A 400 can mean a rejected API key/model OR an unusable image. Only
+        // blame the configuration when the provider actually says so,
+        // otherwise report it as a transient provider problem.
+        const detail = await res.text().catch(() => '')
+        if (/api[_ ]?key|api key not valid|permission|unauthenticated|unauthorized/i.test(detail)) {
+          return { ok: false, code: 'AI_NOT_CONFIGURED', message: 'The AI service rejected the request. Check the configured API key and model.' }
+        }
+        lastMessage = 'The AI service could not read the photograph. Manual review continues as usual.'
+        continue
+      }
+      if (res.status === 401 || res.status === 403) {
         return { ok: false, code: 'AI_NOT_CONFIGURED', message: 'The AI service rejected the request. Check the configured API key and model.' }
       }
       if (res.status === 404) {

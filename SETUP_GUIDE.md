@@ -269,17 +269,27 @@ the browser to "promote" users. Applies once migration
 `supabase/functions/report-ai-analysis/index.ts` sends requests to
 `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`
 with a structured JSON response schema. The model id comes from the
-`GEMINI_MODEL` Edge Function secret and defaults to **`gemini-2.5-flash`**
-(broadly available on the free tier). If Google retires a model or your
-account has a different default, change **only** the secret — no code change
-is needed:
+`GEMINI_MODEL` Edge Function secret and defaults to
+**`gemini-3.5-flash-lite`**. If Google retires a model or your account has a
+different default, change **only** the secret — no code change is needed:
 
 ```bash
-npx supabase secrets set GEMINI_MODEL=gemini-2.0-flash
+npx supabase secrets set GEMINI_MODEL=gemini-3.6-flash
 ```
 
-Check the current free-tier model list at
-<https://aistudio.google.com/docs/pricing> (models and quotas change; the
+**Why Flash-Lite.** Free-tier daily request limits (RPD) are the binding
+constraint for a voluntary add-on, and Google retired the per-model RPD table
+from its docs on 2026-12-07, pointing developers at the AI Studio rate-limit
+console instead (<https://ai.google.dev/gemini-api/docs/rate-limits>).
+Dated third-party readings of unbilled projects put the **Flash-Lite family at
+roughly 500 requests/day and 15 RPM**, roughly **25× the ~20 requests/day**
+measured for the Flash family (`gemini-3.8-flash`, `gemini-3.6-flash`,
+`gemini-3.5-flash`). The 2.5 generation is closed to new keys (a fresh key gets
+404 with "no longer available to new users"). Treat these figures as dated
+readings, not a vendor guarantee — check your own console.
+
+Check the current free-tier model list and your project's limits at
+<https://aistudio.google.com/rate-limit> (models and quotas change; the
 page as verified on 2026-12-06 confirms a free tier exists and that free-tier
 content may be used to improve Google products).
 
@@ -293,7 +303,7 @@ npx supabase link --project-ref YOUR-PROJECT-REF
 npx supabase secrets set GEMINI_API_KEY=AIza...your-key...
 
 # Optional overrides (defaults shown):
-npx supabase secrets set GEMINI_MODEL=gemini-2.5-flash
+npx supabase secrets set GEMINI_MODEL=gemini-3.5-flash-lite
 npx supabase secrets set AI_USER_HOURLY=5
 npx supabase secrets set AI_USER_DAILY=20
 npx supabase secrets set AI_GLOBAL_DAILY=200
@@ -513,7 +523,7 @@ failing.
 | Storage upload rejected | Object not JPEG (bucket policy is JPEG-only), >5 MB, or wrong folder layout | Upload only the compressed JPEG the app produces; paths must be `{user_id}/{report_id}/before.jpg` |
 | After sign-up, redirected to sign-in with "confirm your email" | Email confirmation enabled | Confirm via the email (Supabase built-in sender; strict hourly limits on Free) or disable confirmation for local testing |
 | Reset/password emails never arrive | Free-tier built-in mail rate limit | Wait an hour or configure custom SMTP (free) in Auth → SMTP |
-| AI panel says "The AI service rejected the request" | Invalid/revoked `GEMINI_API_KEY` or wrong model | Re-set the secret; try `GEMINI_MODEL=gemini-2.0-flash` |
+| AI panel says "The AI service rejected the request" | Invalid/revoked `GEMINI_API_KEY` or wrong model | Re-set the secret; pick a current free-tier model shown in AI Studio (e.g. `GEMINI_MODEL=gemini-3.5-flash-lite`) |
 | AI panel says quota exhausted | Free-tier RPM/RPD reached or app-level caps hit | Manual review continues; try later or raise caps if the provider quota allows |
 | AI says "model is not available" | `GEMINI_MODEL` not enabled for your account | Pick a current free-tier model in AI Studio and set the secret |
 | Map tiles grey / tile errors | OSM tile server throttling or blocked network | Respect the policy; wait; or point `VITE_MAP_TILE_URL` at another OSM-compatible provider |
