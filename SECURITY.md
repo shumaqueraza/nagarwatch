@@ -10,8 +10,7 @@ and `supabase/functions/` for the enforcement code).
 | --- | --- | --- |
 | Anonymous visitor | none | Sign up / sign in. Nothing else — all data RPCs require a JWT. |
 | Citizen | Supabase Auth (email/password) | Create/attach images to **own** reports; read **own** reports, public timeline, own images; request re-review of own resolved reports; request AI analysis on own report. |
-| Administrator | Supabase Auth + `profiles.role='admin'` (not suspended) | Everything above for **all** reports: queue, review, status transitions, teams, public updates, internal notes, resolution evidence, incident map, storage cleanup, AI analysis on any report. **Cannot** promote, demote, remove or modify any account's role, including their own. |
-| Super Admin (owner) | Supabase Auth + `profiles.role='super_admin'` (not suspended) | Everything an administrator can do, plus role management: appoint ordinary administrators and demote them via `admin_set_user_role`. Super admin accounts themselves are **immutable** through the RPC — provisioning/revoking is a one-time SQL-owner procedure (§ Super Admin bootstrap). |
+| Administrator | Supabase Auth + `profiles.role='admin'` (not suspended) | Everything above for **all** reports: queue, review, status transitions, teams, public updates, internal notes, resolution evidence, incident map, storage cleanup, AI analysis on any report. |
 | Edge Function (`report-ai-analysis`, `cleanup-report-images`) | Caller's JWT + service-role key server-side | The only components with provider keys; validate auth, ownership, consent, quotas, then act. |
 | Service role (key) | secret, server-side only | Used exclusively by the Edge Functions to bypass RLS **after** their own authorization checks. |
 
@@ -25,26 +24,6 @@ RLS + security-definer RPCs decide what they *can do*.
   policies for the bucket. `rate_limit_buckets` additionally has **no grants
   at all** to `anon`/`authenticated`/`service_role` — only definer functions
   touch it.
-- **Role hierarchy enforcement** (migration `20261207000015_super_admin.sql`):
-  - `profiles.role` domain: `citizen` / `admin` / `super_admin` (check constraint).
-  - `admin_set_user_role(text, text)` is `SECURITY DEFINER` with a pinned
-    `search_path` and re-derives the caller's authority from their own profile
-    row (never from client-supplied values): only an active **super admin**
-    may change roles; super admin accounts are immutable through the RPC;
-    self-changes are rejected; every accepted change writes a row to
-    `role_audit` (actor, target, old role, new role).
-  - `admin_list_user_roles` returns the admin/super-admin roster with roles;
-    callable by any active admin, so the UI can render the hierarchy.
-  - Direct table writes to `profiles.role` are blocked twice: column grants
-    limit `authenticated` to `display_name`, and the `profiles_protect_role`
-    trigger (defense in depth) rejects role/suspension changes from any
-    caller whose own profile is not an active super admin.
-  - `role_audit` has RLS enabled, **no policies and no grants** — only
-    SQL-owner contexts can read it.
-  - `is_admin()` counts both admin tiers; `is_super_admin()` is the new gate.
-  - Ordinary signup provisions `role='citizen'` via the `handle_new_user`
-    trigger default; no code path can create a privileged account through
-    signup.
 - `reports`, `report_images`, `report_updates`, `report_review_requests`,
   `ai_analysis_jobs`: citizens get SELECT only, restricted to their own rows;
   internal notes (`visibility='internal'`) are filtered by the RLS policy
@@ -162,43 +141,3 @@ RLS + security-definer RPCs decide what they *can do*.
   the server-set JWT claim; clients cannot set `request.jwt.claim.sub` on
   PostgREST/edge paths (the GUC override exists only in the local test
   stub).
-
-
-## Super Admin bootstrap (one-time, documented procedure)
-
-The first super admin is provisioned by the project owner with a single
-statement in the Supabase SQL editor (Dashboard → SQL). The editor runs with
-table-owner privileges and no JWT identity, which is exactly the context the
-policy design expects. **Never** provision super admins through the app, and
-never more than the owner requires — ordinary administrators are appointed
-in-app by the super admin.
-
-```sql
--- 1. Find the account id by email (verify before updating).
-select id, email from auth.users where email = 'owner@example.com';
-
--- 2. Promote it to super admin.
-update public.profiles
-set role = 'super_admin'
-where id = (select id from auth.users where email = 'owner@example.com');
-
--- 3. Verify.
-select email, role from public.profiles where role = 'super_admin';
-```
-
-Revoking or transferring super admin: the same SQL-editor path
-(`update ... set role = 'admin'` or `'citizen'`). Every in-app role change by
-a super admin is recorded in `public.role_audit`; audit review is an
-SQL-owner operation:
-
-```sql
-select created_at, actor_id, target_id, old_role, new_role
-from public.role_audit
-order by created_at desc;
-```
-
-Verified by the database smoke suite (`npm run db:smoke`, 107 assertions):
-an ordinary administrator cannot demote/remove/modify the super admin, cannot
-promote users, cannot change their own role; anon callers are blocked at the
-execute-grant layer; direct table writes are blocked by grants and the
-trigger layer; signup provisions citizens only; accepted changes are audited.

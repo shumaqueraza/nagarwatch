@@ -89,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profileError,
       role,
       isSignedIn,
-      isAdmin: (role === 'admin' || role === 'super_admin') && !profile?.suspended_at,
+      isAdmin: role === 'admin' && !profile?.suspended_at,
       refreshProfile: () => (session ? loadProfile(session.user.id) : Promise.resolve()),
       signOut,
     }

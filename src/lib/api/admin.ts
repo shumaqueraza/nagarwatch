@@ -107,7 +107,6 @@ export async function adminGetOverview(): Promise<AdminOverview> {
 export interface AdminRoleEntry {
   email: string
   display_name: string | null
-  role: 'admin' | 'super_admin'
   suspended: boolean
 }
 
@@ -124,7 +123,7 @@ export async function adminListUserRoles(): Promise<AdminRoleEntry[]> {
   return (data ?? []) as AdminRoleEntry[]
 }
 
-/** Promote or demote an account by email. Server-side only: a super admin must call this; super admin accounts themselves are immutable here. */
+/** Promote or demote an account by email. Self-demotion is blocked by the RPC. */
 export async function adminSetUserRole(
   email: string,
   targetRole: 'citizen' | 'admin',

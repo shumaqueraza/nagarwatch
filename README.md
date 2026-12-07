@@ -159,46 +159,6 @@ Features degrade gracefully. Hit a quota and that feature stops with a plain-lan
 
 ---
 
-## Design system — "Terracotta Garden" 🎨
-
-The frontend uses a warm, light claymorphism system built on the researched
-three-shadow formula (hue-tinted outer shadow, top-left sheen, bottom-right
-recess, 145° gradient fills, radii 16–32 px, press-to-sink interactions).
-Clay depth is reserved for slabs, the dock, buttons, chips and wells; queues,
-tables and timelines stay flat hairline editorial surfaces. Fluid layout uses
-clamp() type and auto-fit/minmax grids with breakpoints only where a
-composition changes. Full rationale, fetched references and rejected
-alternatives: see `DESIGN_RESEARCH.md`.
-
-## Role hierarchy & security 🔒
-
-`profiles.role` is `citizen` / `admin` / `super_admin` (migration
-`20261207000015_super_admin.sql`). Only an active **super admin** can change
-roles, and only through `admin_set_user_role` (SECURITY DEFINER, pinned
-search_path, audit row per change in `role_audit`). Super admin accounts are
-immutable through the RPC; ordinary admins cannot promote, demote or modify
-any account (including their own); signup is citizen-only; direct table writes
-are blocked by column grants plus the trigger layer. Bootstrap procedure:
-`SECURITY.md` and `SETUP_GUIDE.md` §3.6. Verified by the database smoke suite
-(107 assertions, `npm run db:smoke`).
-
-## Measured bundle performance 📊
-
-From the last production build (`npm run build`, rolldown-vite):
-
-- Eager bundle `index-*.js`: **508 KB raw / 145.8 KB gzip**
-- Styles `index-*.css`: **7.7 KB gzip**
-- **Leaflet is a separate lazy chunk**: 148 KB raw / 43 KB gzip — downloaded only
-  when a map surface mounts; 27 JS chunks total, 13 of them route/feature-level
-  lazy chunks (admin pages, report pages, maps, AI panel).
-- Fonts: Outfit loaded from Google Fonts with `display=swap` + preconnect.
-- Route-level code splitting is on (`React.lazy` per page); images are
-  processed client-side (max edge 1600 px, JPEG) before upload.
-
-These are build-time measurements on the development machine; field LCP/INP on
-real devices was **not** measured (no instrumentation/traffic), so treat them
-as structural facts, not field scores.
-
 ## Docs 📚
 
 - **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**, step by step from empty folder to hosted, L1 through L10

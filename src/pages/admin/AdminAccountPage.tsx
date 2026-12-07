@@ -17,7 +17,6 @@ interface CleanupResult {
 /** Administrator account page: identity, sign out, storage housekeeping. */
 export function AdminAccountPage() {
   const { profile, session, signOut } = useAuth()
-  const isSuperAdmin = profile?.role === 'super_admin'
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<CleanupResult | null>(null)
   const [cleanupError, setCleanupError] = useState<AppError | null>(null)
@@ -118,16 +117,10 @@ export function AdminAccountPage() {
       <div className="card" style={{ marginTop: 'var(--s3)' }}>
         <h2 style={{ fontSize: 'var(--h3)' }}>Access control</h2>
         <p className="small muted" style={{ margin: 'var(--s2) 0 var(--s3)' }}>
-          Promote or remove administrators by email. Authorization is enforced by the
-          database: only a super administrator can change roles, super admin accounts
-          cannot be modified here, and every change is written to an audit log.
+          Promote or remove administrators by email. Role checks happen in the database,
+          so only an administrator can use this. You cannot change your own role or remove
+          the last administrator.
         </p>
-
-        {!isSuperAdmin && (
-          <p className="small muted" style={{ marginBottom: 'var(--s4)' }}>
-            Role changes are managed by the super administrator.
-          </p>
-        )}
 
         <form
           className="role-form"
@@ -147,38 +140,25 @@ export function AdminAccountPage() {
               autoComplete="off"
             />
           </div>
-          {isSuperAdmin ? (
-            <div className="inline-actions">
-              <button type="submit" className="btn btn-primary btn-sm" disabled={roleBusy || !roleEmail.trim()}>
-                Make admin
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={roleBusy || !roleEmail.trim()}
-                onClick={() => void changeRole(roleEmail, 'citizen')}
-              >
-                Remove admin
-              </button>
-            </div>
-          ) : (
-            <div className="inline-actions">
-              <button type="submit" className="btn btn-primary btn-sm" disabled>
-                Make admin
-              </button>
-              <button type="button" className="btn btn-secondary btn-sm" disabled>
-                Remove admin
-              </button>
-            </div>
-          )}
+          <div className="inline-actions">
+            <button type="submit" className="btn btn-primary btn-sm" disabled={roleBusy || !roleEmail.trim()}>
+              Make admin
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              disabled={roleBusy || !roleEmail.trim()}
+              onClick={() => void changeRole(roleEmail, 'citizen')}
+            >
+              Remove admin
+            </button>
+          </div>
         </form>
 
         {admins.length > 0 && (
           <ul className="role-list" aria-label="Current administrators">
             {admins.map((entry) => {
               const isSelf = entry.email.toLowerCase() === (session?.user?.email ?? '').toLowerCase()
-              const isSuper = entry.role === 'super_admin'
-              const canRemove = isSuperAdmin && !isSelf && !isSuper
               return (
                 <li className="role-row" key={entry.email}>
                   <span className="role-email">
@@ -186,19 +166,16 @@ export function AdminAccountPage() {
                     {entry.display_name ? ` · ${entry.display_name}` : ''}
                     {entry.suspended ? ' (suspended)' : ''}
                   </span>
-                  <span className="inline-actions">
-                    {isSuper && <span className="badge tone-resolved">Super admin</span>}
-                    {canRemove && (
-                      <button
-                        type="button"
-                        className="btn btn-ghost-danger btn-sm"
-                        disabled={roleBusy}
-                        onClick={() => void changeRole(entry.email, 'citizen')}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </span>
+                  {!isSelf && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost-danger btn-sm"
+                      disabled={roleBusy}
+                      onClick={() => void changeRole(entry.email, 'citizen')}
+                    >
+                      Remove
+                    </button>
+                  )}
                 </li>
               )
             })}

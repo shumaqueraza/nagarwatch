@@ -15,7 +15,7 @@ export const STATUS_IDS = ['pending', 'assigned', 'in_progress', 'resolved', 're
 export type StatusId = (typeof STATUS_IDS)[number]
 
 export type SeverityId = 'low' | 'medium' | 'high'
-export type Role = 'citizen' | 'admin' | 'super_admin'
+export type Role = 'citizen' | 'admin'
 
 export interface Profile {
   id: string
