@@ -100,12 +100,15 @@ test.describe('responsive navigation (J4, K2-20)', () => {
     expect(submitBox!.y + submitBox!.height).toBeLessThanOrEqual(dockBox!.y + 1)
   })
 
-  test('desktop widths use header navigation, not the floating phone dock', async ({ page }) => {
+  test('desktop widths keep the single floating dock (no duplicate navigation)', async ({ page }) => {
     test.skip(!process.env.E2E_CITIZEN_EMAIL, 'requires E2E_CITIZEN_EMAIL')
     await page.setViewportSize({ width: 1366, height: 900 })
     await signIn(page, process.env.E2E_CITIZEN_EMAIL ?? '', process.env.E2E_CITIZEN_PASSWORD ?? '')
-    await expect(page.getByRole('link', { name: 'Report a problem' })).toBeVisible()
-    // No fixed floating dock on desktop.
-    await expect(page.locator('.dock-wrap')).toHaveCount(0)
+    await page.goto('/home')
+    // Exactly one dock, visible and labelled, on desktop.
+    const dock = page.getByRole('navigation', { name: 'Primary' })
+    await expect(dock).toBeVisible()
+    await expect(page.locator('.dock-wrap')).toHaveCount(1)
+    await expect(dock.getByText('Report')).toBeVisible()
   })
 })

@@ -18,6 +18,13 @@ test-results/
 tools/.pgdata/
 tools/pglog.txt
 
+# Supabase CLI linked-project metadata
+supabase/.temp/
+supabase/.branches/
+
+# Visual QA screenshot output
+tools/qa-shots/
+
 # OS / editor
 .DS_Store
 Thumbs.db

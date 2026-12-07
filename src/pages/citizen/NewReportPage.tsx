@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { CATEGORIES } from '../../lib/categories'
 import { validateReportDraft, DESCRIPTION_MAX, LANDMARK_MAX } from '../../lib/validation'
@@ -30,8 +30,10 @@ const AI_CONSENT_FLAG = 'nagarwatch.ai_consent'
 export function NewReportPage() {
   const navigate = useNavigate()
   const { profile } = useAuth()
+  const preselect = (useLocation().state as { category?: string } | null)?.category
+    ?? ''
 
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState(preselect)
   const [latitude, setLatitude] = useState<number | null>(null)
   const [longitude, setLongitude] = useState<number | null>(null)
   const [accuracy, setAccuracy] = useState<number | null>(null)

@@ -25,12 +25,11 @@ export function HomePage() {
     <>
       <section className="dashboard-hero">
         <div>
-          <p className="hero-kicker">Citizen dashboard</p>
+          <p className="overline">Citizen dashboard</p>
           <h1>
-            Hi{profile?.display_name ? `, ${profile.display_name}` : ''}.{' '}
-            <span>Something needs reporting?</span>
+            Hi{profile?.display_name ? `, ${profile.display_name}` : ''}.
           </h1>
-          <p className="support">Pick a category, drop a pin, add a photo if you have one.</p>
+          <p className="support">What needs reporting?</p>
         </div>
         <Link to="/report/new" className="btn btn-primary btn-lg">
           <Plus aria-hidden="true" /> Report a problem
@@ -43,7 +42,7 @@ export function HomePage() {
         </div>
         <div className="quick-categories">
           {CATEGORIES.map((c) => (
-            <Link className="quick-category" to="/report/new" key={c.id}>
+            <Link className="quick-category" to="/report/new" state={{ category: c.id }} key={c.id}>
               <span className="gallery-icon" dangerouslySetInnerHTML={{ __html: categoryIconSvg(c.id) }} />
               <span>{c.label}</span>
             </Link>

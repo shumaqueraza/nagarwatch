@@ -1,33 +1,35 @@
-import { useEffect, useRef, useState } from 'react'
-import { useAsyncData } from '../../hooks/useAsyncData'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import { useState } from 'react'
+import { Suspense, lazy } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Loader2 } from 'lucide-react'
 import { adminGetMapReports } from '../../lib/api/admin'
+import { useAsyncData } from '../../hooks/useAsyncData'
 import { Loading } from '../../components/EmptyState'
 import { ErrorBanner } from '../../components/ErrorBanner'
-import { CATEGORIES, categoryLabel } from '../../lib/categories'
+import { CATEGORIES } from '../../lib/categories'
 import { STATUS_LABELS } from '../../lib/status'
-import { shortId } from '../../lib/ids'
-import { env } from '../../lib/env'
-import { statusIconSvg, statusMarkerHtml } from '../../lib/mapIcons'
 import { STATUS_IDS, type CategoryId, type MapReport, type SeverityId, type StatusId } from '../../lib/types'
+
+const AdminIncidentMap = lazy(() => import('../../components/map/AdminIncidentMap'))
+
+const STATUS_ACCENTS: Record<StatusId, string> = {
+  pending: 'var(--pending)',
+  assigned: 'var(--assigned)',
+  in_progress: 'var(--in-progress)',
+  resolved: 'var(--resolved)',
+  rejected: 'var(--rejected)',
+}
 
 /**
  * The only all-reports map in v1 (administrator access only). Data comes
  * from the admin-only admin_get_map_reports RPC. Markers are colored by
- * status with a text legend - no clustering or density statistics.
+ * status with a text legend; Leaflet loads only on this route.
  */
 export function AdminMapPage() {
   const navigate = useNavigate()
   const [status, setStatus] = useState<StatusId | ''>('')
   const [category, setCategory] = useState<CategoryId | ''>('')
   const [severity, setSeverity] = useState<SeverityId | ''>('')
-  const navigateRef = useRef(navigate)
-
-  useEffect(() => {
-    navigateRef.current = navigate
-  })
 
   const { data: reports, error, loading, reload } = useAsyncData<MapReport[]>(
     () =>
@@ -38,67 +40,6 @@ export function AdminMapPage() {
       ),
     [status, category, severity],
   )
-
-  const containerRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<L.Map | null>(null)
-  const layerRef = useRef<L.LayerGroup | null>(null)
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container || mapRef.current) return
-
-    const map = L.map(container, { center: env.defaultMapCenter, zoom: env.defaultMapZoom })
-    L.tileLayer(env.mapTileUrl, { attribution: env.mapAttribution, maxZoom: 19 }).addTo(map)
-    layerRef.current = L.layerGroup().addTo(map)
-    mapRef.current = map
-
-    return () => {
-      map.remove()
-      mapRef.current = null
-      layerRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    const layer = layerRef.current
-    if (!layer) return
-    layer.clearLayers()
-
-    for (const r of reports ?? []) {
-      const icon = L.divIcon({
-        className: '',
-        html: statusMarkerHtml(r.status),
-        iconSize: [26, 26],
-        iconAnchor: [13, 13],
-      })
-      const marker = L.marker([r.latitude, r.longitude], { icon, keyboard: true, alt: `Report ${shortId(r.id)} marker` })
-      marker.bindPopup(
-        `<strong>${categoryLabel(r.category)}</strong><br/>${shortId(r.id)} - ${STATUS_LABELS[r.status]}<br/>` +
-          `<a href="/admin/reports/${r.id}" data-nw-report="${r.id}">Open report</a>`,
-      )
-      layer.addLayer(marker)
-    }
-
-    if ((reports?.length ?? 0) > 0) {
-      const bounds = L.latLngBounds((reports ?? []).map((r) => [r.latitude, r.longitude] as [number, number]))
-      mapRef.current?.fitBounds(bounds.pad(0.2), { maxZoom: 16 })
-    }
-  }, [reports])
-
-  // Intercept popup links so navigation stays inside the SPA.
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-    const onClick = (e: Event) => {
-      const target = (e.target as HTMLElement).closest('a[data-nw-report]')
-      if (target) {
-        e.preventDefault()
-        navigateRef.current(`/admin/reports/${target.getAttribute('data-nw-report')}`)
-      }
-    }
-    container.addEventListener('click', onClick)
-    return () => container.removeEventListener('click', onClick)
-  }, [])
 
   return (
     <>
@@ -146,10 +87,7 @@ export function AdminMapPage() {
       <div className="map-legend" aria-label="Marker color legend">
         {STATUS_IDS.map((s) => (
           <span key={s}>
-            <span
-              className={`map-marker map-marker-${s}`}
-              dangerouslySetInnerHTML={{ __html: statusIconSvg(s) }}
-            />
+            <i style={{ background: STATUS_ACCENTS[s], display: 'inline-block', width: 12, height: 12 }} />
             {STATUS_LABELS[s]}
           </span>
         ))}
@@ -158,9 +96,21 @@ export function AdminMapPage() {
       {loading && <Loading label="Loading map data…" />}
       {!loading && !!error && <ErrorBanner error={error} onRetry={reload} />}
 
-      <div className="map-wrap map-full">
-        <div ref={containerRef} />
-      </div>
+      {!loading && !error && reports && (
+        <div className="map-wrap map-full">
+          <Suspense
+            fallback={
+              <div className="map-placeholder">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <Loader2 size={16} className="spin" aria-hidden="true" /> Loading map
+                </span>
+              </div>
+            }
+          >
+            <AdminIncidentMap reports={reports} onOpenReport={(id) => navigate(`/admin/reports/${id}`)} />
+          </Suspense>
+        </div>
+      )}
 
       {!loading && !error && reports?.length === 0 && (
         <p className="muted" style={{ marginTop: 'var(--s3)' }}>
@@ -170,10 +120,12 @@ export function AdminMapPage() {
 
       {!loading && !error && reports && reports.length > 0 && (
         <p className="small muted" style={{ marginTop: 'var(--s2)' }}>
-          Showing {reports.length} location{reports.length === 1 ? '' : 's'} (map data limited to the 2000 most recent reports).{' '}
+          Showing {reports.length} location{reports.length === 1 ? '' : 's'} (map data limited to the 2000 most
+          recent reports).{' '}
           <Link to="/admin/reports">Open the full queue</Link>.
         </p>
       )}
+
     </>
   )
 }

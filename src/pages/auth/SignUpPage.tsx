@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { authErrorMessage, validateDisplayName, validateEmail, validatePassword } from '../../lib/validation'
+import { AuthShell, PasswordField } from '../../components/AuthShell'
 
 export function SignUpPage() {
   const navigate = useNavigate()
@@ -49,10 +50,7 @@ export function SignUpPage() {
 
   if (needsConfirmation) {
     return (
-      <main className="page auth-card" id="main-content">
-        <div className="page-header">
-          <h1>Check your email</h1>
-        </div>
+      <AuthShell title="Check your email">
         <div role="status" className="banner banner-info">
           <div className="banner-body">
             <strong>We sent a confirmation link to {email.trim()}.</strong>
@@ -62,17 +60,12 @@ export function SignUpPage() {
         <p>
           <Link to="/signin">Back to sign in</Link>
         </p>
-      </main>
+      </AuthShell>
     )
   }
 
   return (
-    <main className="page auth-card" id="main-content">
-      <div className="page-header">
-        <h1>Create your account</h1>
-        <p className="support">Sign up with your email to report waste problems and follow their resolution.</p>
-      </div>
-
+    <AuthShell title="Create an account" subtitle="One account, your reports, your timeline.">
       <form onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor="name">Display name</label>
@@ -110,27 +103,21 @@ export function SignUpPage() {
             </p>
           )}
         </div>
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <p className="hint" style={{ marginTop: 0 }}>
-            At least 8 characters.
+        <PasswordField
+          id="password"
+          label="Password"
+          autoComplete="new-password"
+          value={password}
+          onChange={setPassword}
+          hint="At least 8 characters."
+          describedBy={fieldErrors.password ? 'password-error' : undefined}
+          invalid={!!fieldErrors.password}
+        />
+        {fieldErrors.password && (
+          <p className="error-text" id="password-error" role="alert" style={{ marginTop: 0 }}>
+            {fieldErrors.password}
           </p>
-          <input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            aria-invalid={fieldErrors.password ? true : undefined}
-            aria-describedby={fieldErrors.password ? 'password-error' : undefined}
-            required
-          />
-          {fieldErrors.password && (
-            <p className="error-text" id="password-error" role="alert">
-              {fieldErrors.password}
-            </p>
-          )}
-        </div>
+        )}
         {error && (
           <p className="error-text" role="alert" style={{ marginTop: 0 }}>
             {error}
@@ -142,11 +129,10 @@ export function SignUpPage() {
           </button>
         </div>
       </form>
-
       <hr className="divider" />
-      <p>
+      <p className="small muted">
         Already have an account? <Link to="/signin">Sign in</Link>
       </p>
-    </main>
+    </AuthShell>
   )
 }

@@ -13,8 +13,8 @@ test.describe('citizen journeys', () => {
   test('K2-2: citizen signs in, submits a report WITHOUT photo/AI, and sees it in their history', async ({ page }) => {
     await signIn(page, citizenEmail, citizenPassword)
 
-    // Home puts the primary action first (D2.1)
-    await expect(page.getByRole('heading', { name: /Report a waste problem/ })).toBeVisible()
+    // The citizen dashboard puts the primary action first
+    await expect(page.getByRole('heading', { name: /Something needs reporting/ })).toBeVisible()
     await page.getByRole('link', { name: 'Report a problem' }).click()
 
     // Fill the form: category, location (tap map), description

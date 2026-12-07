@@ -1272,3 +1272,49 @@ These are starting references, not substitutes for checking current documentatio
 # END OF BUILD PRD
 
 **Agent instruction, final reminder:** Build the complete working NagarWatch application in the current workspace. Do not produce only a plan. Do not require the user to clone a repository that you have not created. Generate the full codebase and a real, project-specific `SETUP_GUIDE.md` together as deliverables.
+
+---
+
+# ADDENDUM (2026-12-07) — implemented visual direction and architecture updates
+
+This addendum records the final design system and supersedes any conflicting
+statement earlier in this document (notably any light-theme references in the
+original Part B/J notes).
+
+## Visual direction: dark claymorphism (dark-only)
+
+- Dark-only interface; there is no light-mode toggle or light-theme variant.
+- Deep green-charcoal surfaces (`#0c120e` page, `#161d17`/`#1d2620` raised),
+  sage text accents (`#a9cf9e`), moss primary surfaces (`#4d7d55` with light
+  text). Statuses are muted and always paired with text labels.
+- Clay depth is reserved for the dock, primary buttons, form panels, stat
+  tiles and the landing preview: subtle surface gradient, 1 px hairline,
+  inset top highlight + bottom shade, one soft drop shadow, press state that
+  deepens the inset. Lists, tables and timelines stay flat with hairlines.
+- Typography: Space Grotesk for display (headings, stat numbers), Inter for
+  UI and body - the same families loaded in `index.html`. No neon, no glow,
+  no glassmorphism, no gradient blobs, no sparkles.
+
+## Navigation
+
+- One floating dock on every screen size (citizen: Home / My reports /
+  Report / Profile; admin: Overview / Reports / Map / Account), always
+  visible labels, `aria-current` active state, safe-area support, keyboard
+  awareness (slides away while typing, stays in the accessibility tree).
+  No sidebar, no duplicate navigation systems.
+
+## Performance architecture
+
+- Route-level code splitting: every authenticated page is its own chunk;
+  landing + auth ship in the eager bundle (~518 kB min / 151 kB gzip).
+- Leaflet (~148 kB min / 43 kB gzip) loads only on routes that render a map.
+- Report images load lazily with async decoding and reserved space.
+- Targets: LCP < 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1 (see DESIGN_RESEARCH.md).
+
+## Additive backend change (kept)
+
+- Migration `20261206000014_admin_roles.sql` adds `admin_set_user_role` and
+  `admin_list_user_roles` (admin-only RPCs with last-admin and
+  self-demotion guards) powering the Access-control panel on
+  `/admin/account`. All original migrations, RLS, RPCs and rate limits are
+  unchanged.

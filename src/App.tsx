@@ -1,22 +1,31 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { AdminLayout, CitizenLayout, PublicLayout } from './components/Layout'
 import { EmptyState, Loading } from './components/EmptyState'
 import { useScrollTopOnNavigate } from './hooks/useLoadState'
-import { SignUpPage } from './pages/auth/SignUpPage'
 import { SignInPage } from './pages/auth/SignInPage'
+import { SignUpPage } from './pages/auth/SignUpPage'
 import { LandingPage } from './pages/LandingPage'
-import { HomePage } from './pages/citizen/HomePage'
-import { NewReportPage } from './pages/citizen/NewReportPage'
-import { MyReportsPage } from './pages/citizen/MyReportsPage'
-import { ReportDetailPage } from './pages/citizen/ReportDetailPage'
-import { ProfilePage } from './pages/citizen/ProfilePage'
-import { AdminOverviewPage } from './pages/admin/AdminOverviewPage'
-import { AdminReportsPage } from './pages/admin/AdminReportsPage'
-import { AdminReportDetailPage } from './pages/admin/AdminReportDetailPage'
-import { AdminMapPage } from './pages/admin/AdminMapPage'
-import { AdminAccountPage } from './pages/admin/AdminAccountPage'
 import type { ReactNode } from 'react'
+
+// Route-level code splitting. The public path (landing + auth) stays eager
+// for the fastest first paint; everything behind authentication loads on
+// demand, so a visitor never downloads admin or report-form code.
+const HomePage = lazy(() => import('./pages/citizen/HomePage').then((m) => ({ default: m.HomePage })))
+const NewReportPage = lazy(() => import('./pages/citizen/NewReportPage').then((m) => ({ default: m.NewReportPage })))
+const MyReportsPage = lazy(() => import('./pages/citizen/MyReportsPage').then((m) => ({ default: m.MyReportsPage })))
+const ReportDetailPage = lazy(() => import('./pages/citizen/ReportDetailPage').then((m) => ({ default: m.ReportDetailPage })))
+const ProfilePage = lazy(() => import('./pages/citizen/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const AdminOverviewPage = lazy(() => import('./pages/admin/AdminOverviewPage').then((m) => ({ default: m.AdminOverviewPage })))
+const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage').then((m) => ({ default: m.AdminReportsPage })))
+const AdminReportDetailPage = lazy(() => import('./pages/admin/AdminReportDetailPage').then((m) => ({ default: m.AdminReportDetailPage })))
+const AdminMapPage = lazy(() => import('./pages/admin/AdminMapPage').then((m) => ({ default: m.AdminMapPage })))
+const AdminAccountPage = lazy(() => import('./pages/admin/AdminAccountPage').then((m) => ({ default: m.AdminAccountPage })))
+
+function Page({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<Loading label="Loading…" />}>{children}</Suspense>
+}
 
 /**
  * Role-aware route protection. UI guards decide where a user lands; the
@@ -39,7 +48,7 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 
   if (initializing) return <Loading label="Loading your session…" />
   if (!isSignedIn) return <Navigate to="/signin" replace />
-  if (!isAdmin) return <Navigate to="/" replace />
+  if (!isAdmin) return <Navigate to="/home" replace />
   return <>{children}</>
 }
 
@@ -51,18 +60,34 @@ function SessionLanding() {
   return <Navigate to={isAdmin ? '/admin' : '/home'} replace />
 }
 
+function SignedOutOnly({ children }: { children: ReactNode }) {
+  const { initializing, isSignedIn } = useAuth()
+  if (initializing) return <Loading label="Loading…" />
+  if (isSignedIn) return <Navigate to="/home" replace />
+  return <Page>{children}</Page>
+}
+
 function AuthRoutes() {
   useScrollTopOnNavigate()
   return (
     <Routes>
       <Route path="/signin" element={<SessionLanding />} />
-      <Route path="/signup" element={<SignUpPage />} />
+      <Route
+        path="/signup"
+        element={
+          <SignedOutOnly>
+            <SignUpPage />
+          </SignedOutOnly>
+        }
+      />
 
       <Route
         path="/"
         element={
           <PublicLayout>
-            <LandingPage />
+            <Page>
+              <LandingPage />
+            </Page>
           </PublicLayout>
         }
       />
@@ -71,7 +96,9 @@ function AuthRoutes() {
         element={
           <RequireAuth>
             <CitizenLayout>
-              <HomePage />
+              <Page>
+                <HomePage />
+              </Page>
             </CitizenLayout>
           </RequireAuth>
         }
@@ -81,7 +108,9 @@ function AuthRoutes() {
         element={
           <RequireAuth>
             <CitizenLayout>
-              <NewReportPage />
+              <Page>
+                <NewReportPage />
+              </Page>
             </CitizenLayout>
           </RequireAuth>
         }
@@ -91,7 +120,9 @@ function AuthRoutes() {
         element={
           <RequireAuth>
             <CitizenLayout>
-              <MyReportsPage />
+              <Page>
+                <MyReportsPage />
+              </Page>
             </CitizenLayout>
           </RequireAuth>
         }
@@ -101,7 +132,9 @@ function AuthRoutes() {
         element={
           <RequireAuth>
             <CitizenLayout>
-              <ReportDetailPage />
+              <Page>
+                <ReportDetailPage />
+              </Page>
             </CitizenLayout>
           </RequireAuth>
         }
@@ -111,7 +144,9 @@ function AuthRoutes() {
         element={
           <RequireAuth>
             <CitizenLayout>
-              <ProfilePage />
+              <Page>
+                <ProfilePage />
+              </Page>
             </CitizenLayout>
           </RequireAuth>
         }
@@ -122,7 +157,9 @@ function AuthRoutes() {
         element={
           <RequireAdmin>
             <AdminLayout>
-              <AdminOverviewPage />
+              <Page>
+                <AdminOverviewPage />
+              </Page>
             </AdminLayout>
           </RequireAdmin>
         }
@@ -132,7 +169,9 @@ function AuthRoutes() {
         element={
           <RequireAdmin>
             <AdminLayout>
-              <AdminReportsPage />
+              <Page>
+                <AdminReportsPage />
+              </Page>
             </AdminLayout>
           </RequireAdmin>
         }
@@ -142,7 +181,9 @@ function AuthRoutes() {
         element={
           <RequireAdmin>
             <AdminLayout>
-              <AdminReportDetailPage />
+              <Page>
+                <AdminReportDetailPage />
+              </Page>
             </AdminLayout>
           </RequireAdmin>
         }
@@ -152,7 +193,9 @@ function AuthRoutes() {
         element={
           <RequireAdmin>
             <AdminLayout>
-              <AdminMapPage />
+              <Page>
+                <AdminMapPage />
+              </Page>
             </AdminLayout>
           </RequireAdmin>
         }
@@ -162,7 +205,9 @@ function AuthRoutes() {
         element={
           <RequireAdmin>
             <AdminLayout>
-              <AdminAccountPage />
+              <Page>
+                <AdminAccountPage />
+              </Page>
             </AdminLayout>
           </RequireAdmin>
         }
@@ -172,10 +217,12 @@ function AuthRoutes() {
         path="*"
         element={
           <CitizenLayout>
-            <EmptyState
-              title="Page not found"
-              body="The page you were looking for does not exist. Use the navigation below to continue."
-            />
+            <Page>
+              <EmptyState
+                title="Page not found"
+                body="The page you were looking for does not exist. Use the navigation below to continue."
+              />
+            </Page>
           </CitizenLayout>
         }
       />

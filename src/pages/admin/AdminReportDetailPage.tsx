@@ -375,7 +375,8 @@ export function AdminReportDetailPage() {
         </div>
 
         <div>
-          <div className="card">
+          <div className="clay-panel">
+            <section className="form-section">
             <h2 style={{ fontSize: 'var(--h3)', marginBottom: 'var(--s3)' }}>Confirm details</h2>
             {!!detailsError && <ErrorBanner error={detailsError} compact />}
             <div className="field">
@@ -418,9 +419,9 @@ export function AdminReportDetailPage() {
             <button type="button" className="btn btn-primary" onClick={() => void saveDetails()} disabled={detailsBusy || conflict}>
               {detailsBusy ? 'Saving…' : 'Save details'}
             </button>
-          </div>
+            </section>
 
-          <div className="card" style={{ marginTop: 'var(--s3)' }}>
+            <section className="form-section">
             <h2 style={{ fontSize: 'var(--h3)', marginBottom: 'var(--s3)' }}>Change status</h2>
             {!!statusError && <ErrorBanner error={statusError} compact />}
             <p className="small muted" style={{ marginBottom: 'var(--s3)' }}>
@@ -576,9 +577,9 @@ export function AdminReportDetailPage() {
                 )}
               </>
             )}
-          </div>
+            </section>
 
-          <div className="card" style={{ marginTop: 'var(--s3)' }}>
+            <section className="form-section">
             <h2 style={{ fontSize: 'var(--h3)', marginBottom: 'var(--s3)' }}>Add updates</h2>
             {!!notesError && <ErrorBanner error={notesError} compact />}
             <div className="field">
@@ -613,9 +614,9 @@ export function AdminReportDetailPage() {
             >
               {notesBusy ? 'Saving…' : 'Save updates'}
             </button>
-          </div>
+            </section>
 
-          <div className="card" style={{ marginTop: 'var(--s3)' }}>
+            <section className="form-section">
             <h2 style={{ fontSize: 'var(--h3)', marginBottom: 'var(--s3)' }}>
               <Camera aria-hidden="true" size={18} style={{ verticalAlign: '-3px', marginRight: 6 }} />
               AI suggestion
@@ -637,6 +638,7 @@ export function AdminReportDetailPage() {
               }
               onUpdated={reload}
             />
+            </section>
           </div>
 
           {detail.review_requests.length > 0 && (

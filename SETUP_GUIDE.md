@@ -32,7 +32,7 @@ AI analysis stops, everything else keeps working.
 
 | Requirement | Tested with | Notes |
 | --- | --- | --- |
-| Node.js LTS | **v24.23.0** (any current LTS ≥ 20 works; Vite 8 needs ≥ 20.19) | <https://nodejs.org>. `.nvmrc` pins 22.23.4 for build hosts; local newer Node works too. |
+| Node.js LTS | **Node 24 LTS** (`.nvmrc` = 24). Vite 8 needs ≥ 20.19, so Node 26.7.0 with npm 11.19.0 on Windows 11 also satisfies the requirement. | <https://nodejs.org> |
 | npm | 11.x (ships with Node) | |
 | Git | 2.47 | Optional — only if you want version control / Cloudflare Git deploys |
 | Supabase CLI | v2.x | Optional but recommended — used for migrations + Edge Function deployment. <https://supabase.com/docs/guides/local-development/cli/getting-started> |
@@ -80,6 +80,10 @@ npm run build       # production build to dist/
 platform-specific PostgreSQL packages are `optionalDependencies`, so the same
 `npm install` works on Windows, Linux and macOS (no `--force` needed) and the
 smoke test picks the binaries for the current OS/architecture.
+
+Visual QA without a backend: `npm run build && node tools/qa-shots.mjs`
+mocks the Supabase API and screenshots every route across the viewport
+matrix (320/390/768/844-landscape/1366/1920) into `tools/qa-shots/`.
 
 ---
 

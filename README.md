@@ -44,7 +44,7 @@ If a number appears on screen, it came from the database. If AI says something, 
 | Hosting | Cloudflare Pages Free, with `public/_redirects` for deep links |
 | Budget | ₹0 / $0. No paid APIs, no paid maps, no "just add a card" |
 
-Vite 8 needs Node 20.19 or newer. The `.nvmrc` file pins 22.23.4 for build hosts. Your local Node can be newer.
+Vite 8 needs Node 20.19 or newer. `.nvmrc` pins Node 24 LTS for build hosts; Node 26.x (e.g. 26.7.0 with npm 11.19.0 on Windows 11) also satisfies the requirement.
 
 ---
 
@@ -129,7 +129,11 @@ Direct upload works too. Run `npm run build` locally and drag `dist/` into Cloud
 | `npm run db:smoke` | 83 database and security checks on a disposable Postgres 17. Works on Windows, Linux, and macOS. |
 | `npm run e2e` | Playwright journeys. Skips with a clear message unless you supply test accounts. |
 
-`npm run build` prints a warning about a chunk over 500 kB. Fine. Code-splitting is a later problem, not a launch blocker.
+Route-level code splitting is implemented (`React.lazy` per page). The
+eager bundle (landing + auth + shell) is ~518 kB min / 151 kB gzip; Leaflet
+(~148 kB min / 43 kB gzip) loads only on routes that show a map; every other
+route is its own 3-18 kB chunk. Generated screenshots live in
+`tools/qa-shots/` (rebuild with `npm run build && node tools/qa-shots.mjs`).
 
 ---
 

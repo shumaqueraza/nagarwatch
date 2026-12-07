@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { authErrorMessage, validateEmail } from '../../lib/validation'
+import { AuthShell, PasswordField } from '../../components/AuthShell'
 
 export function SignInPage() {
   const navigate = useNavigate()
@@ -46,22 +47,16 @@ export function SignInPage() {
       setError(authErrorMessage(resetError.message))
       return
     }
-    setNotice('If the address is registered, a password reset link has been sent. Check your email.')
+    setNotice('If that address is registered, a reset link is on its way. Check your email.')
   }
 
   return (
-    <main className="page auth-card" id="main-content">
-      <div className="page-header">
-        <h1>Sign in</h1>
-        <p className="support">Report waste problems and follow their resolution.</p>
-      </div>
-
+    <AuthShell title="Sign in" subtitle="Follow your reports or get back to the queue.">
       {notice && (
         <div role="status" className="banner banner-success">
           <div className="banner-body">{notice}</div>
         </div>
       )}
-
       <form onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor="email">Email</label>
@@ -75,17 +70,13 @@ export function SignInPage() {
             required
           />
         </div>
-        <div className="field">
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
+        <PasswordField
+          id="password"
+          label="Password"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+        />
         {error && (
           <p className="error-text" role="alert" style={{ marginTop: 0 }}>
             {error}
@@ -97,16 +88,15 @@ export function SignInPage() {
           </button>
         </div>
       </form>
-
-      <p className="small muted" style={{ marginTop: 'var(--s4)' }}>
+      <p className="small" style={{ marginTop: 'var(--s3)' }}>
         <button type="button" className="linklike" onClick={() => void resetPassword()} disabled={busy}>
           Forgot your password?
         </button>
       </p>
       <hr className="divider" />
-      <p>
+      <p className="small muted">
         New here? <Link to="/signup">Create an account</Link>
       </p>
-    </main>
+    </AuthShell>
   )
 }

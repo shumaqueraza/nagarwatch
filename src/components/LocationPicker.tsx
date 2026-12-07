@@ -1,9 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
+import { Suspense, lazy, useState } from 'react'
 import { Crosshair, MapPin } from 'lucide-react'
-import { env } from '../lib/env'
-import { locationMarkerHtml } from '../lib/mapIcons'
+import { Loader2 } from 'lucide-react'
 
 export interface LocationPickerProps {
   latitude: number | null
@@ -12,87 +9,18 @@ export interface LocationPickerProps {
   onChange: (lat: number, lng: number, accuracy: number | null) => void
 }
 
+const LocationMap = lazy(() => import('./map/LocationMap'))
+
 /**
- * Location selection for the report form:
- *  - "Use my location" uses the browser Geolocation API ONLY on an explicit
- *    user action, and its errors leave the current pin untouched.
- *  - The pin can also be placed by clicking/tapping the map (a single-pointer
- *    alternative to dragging, per WCAG 2.2 2.5.7 Dragging Movements).
- *  - Location permission is never required; the map works without it.
+ * Location selection for the report form. The controls render instantly;
+ * the Leaflet canvas below them is lazy-loaded with a fixed-height
+ * placeholder. Geolocation runs only on an explicit button press and its
+ * errors never move the pin; tap-to-place works without any permission
+ * (WCAG 2.2 2.5.7 - dragging is optional).
  */
 export function LocationPicker({ latitude, longitude, accuracyMeters, onChange }: LocationPickerProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const mapRef = useRef<L.Map | null>(null)
-  const markerRef = useRef<L.Marker | null>(null)
-  const accuracyRef = useRef<L.Circle | null>(null)
-  const onChangeRef = useRef(onChange)
-  useEffect(() => {
-    onChangeRef.current = onChange
-  })
-
   const [geoStatus, setGeoStatus] = useState<string | null>(null)
   const [geoBusy, setGeoBusy] = useState(false)
-
-  const setPin = useCallback((lat: number, lng: number, accuracy: number | null) => {
-    const map = mapRef.current
-    if (!map) return
-    if (markerRef.current) {
-      markerRef.current.setLatLng([lat, lng])
-    } else {
-      const icon = L.divIcon({
-        className: '',
-        html: locationMarkerHtml,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-      })
-      markerRef.current = L.marker([lat, lng], { icon, draggable: true, keyboard: true }).addTo(map)
-      markerRef.current.on('dragend', () => {
-        const pos = markerRef.current!.getLatLng()
-        onChangeRef.current(pos.lat, pos.lng, null)
-      })
-    }
-    if (accuracyRef.current) {
-      accuracyRef.current.remove()
-      accuracyRef.current = null
-    }
-    if (accuracy != null) {
-      accuracyRef.current = L.circle([lat, lng], {
-        radius: Math.max(accuracy, 20),
-        color: 'var(--green-800)',
-        weight: 1,
-        fillOpacity: 0.12,
-      }).addTo(map)
-    }
-    map.setView([lat, lng], Math.max(map.getZoom(), 15))
-    onChangeRef.current(lat, lng, accuracy)
-  }, [])
-
-  useEffect(() => {
-    const container = containerRef.current
-    if (!container || mapRef.current) return
-
-    const hasPin = latitude != null && longitude != null
-    const map = L.map(container, {
-      center: hasPin ? [latitude!, longitude!] : env.defaultMapCenter,
-      zoom: hasPin ? 16 : env.defaultMapZoom,
-      attributionControl: true,
-    })
-    L.tileLayer(env.mapTileUrl, { attribution: env.mapAttribution, maxZoom: 19 }).addTo(map)
-    map.on('click', (e: L.LeafletMouseEvent) => {
-      setPin(e.latlng.lat, e.latlng.lng, null)
-    })
-    mapRef.current = map
-
-    if (hasPin) setPin(latitude!, longitude!, accuracyMeters ?? null)
-
-    return () => {
-      map.remove()
-      mapRef.current = null
-      markerRef.current = null
-      accuracyRef.current = null
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const useMyLocation = () => {
     if (!('geolocation' in navigator)) {
@@ -105,7 +33,7 @@ export function LocationPicker({ latitude, longitude, accuracyMeters, onChange }
       (pos) => {
         setGeoBusy(false)
         setGeoStatus(null)
-        setPin(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy)
+        onChange(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy)
       },
       (err) => {
         setGeoBusy(false)
@@ -134,17 +62,32 @@ export function LocationPicker({ latitude, longitude, accuracyMeters, onChange }
           {geoBusy ? 'Locating…' : 'Use my location'}
         </button>
         <span className="small muted">
-          <MapPin aria-hidden="true" style={{ display: 'inline', verticalAlign: '-3px', marginRight: 4 }} size={14} />
+          <MapPin aria-hidden="true" size={14} style={{ display: 'inline', verticalAlign: '-3px', marginRight: 4 }} />
           Tap the map to place or move the pin.
         </span>
       </div>
       {geoStatus && (
-        <p role="status" className="small" style={{ color: 'var(--amber-700)', marginTop: 0 }}>
+        <p role="status" className="small" style={{ color: 'var(--in-progress)', marginTop: 0 }}>
           {geoStatus}
         </p>
       )}
       <div className="map-wrap map-picker">
-        <div ref={containerRef} style={{ height: 300 }} />
+        <Suspense
+          fallback={
+            <div className="map-placeholder">
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Loader2 size={16} className="spin" aria-hidden="true" /> Loading map
+              </span>
+            </div>
+          }
+        >
+          <LocationMap
+            latitude={latitude}
+            longitude={longitude}
+            accuracyMeters={accuracyMeters}
+            onPin={onChange}
+          />
+        </Suspense>
       </div>
       <p className="location-readout" aria-live="polite">
         {readout}
