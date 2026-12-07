@@ -330,12 +330,15 @@ const routes = {
 }
 
 const viewports = [
+  { name: 's320', width: 320, height: 640 },
+  { name: 'm360', width: 360, height: 800 },
   { name: 'm390', width: 390, height: 844 },
+  { name: 'm430', width: 430, height: 932 },
+  { name: 't768', width: 768, height: 1024 },
+  { name: 't1024', width: 1024, height: 768 },
   { name: 'd1366', width: 1366, height: 768 },
-  { name: 's320', width: 320, height: 640, only: ['01-landing', '02-signin', '05-report-new', '04-home', '10-admin-reports'] },
-  { name: 'l1920', width: 1920, height: 1080, only: ['01-landing', '04-home', '09-admin-overview', '11-admin-report-detail'] },
+  { name: 'l1920', width: 1920, height: 1080 },
   { name: 'land844', width: 844, height: 390, only: ['05-report-new', '12-admin-map'] },
-  { name: 't768', width: 768, height: 1024, only: ['01-landing', '02-signin', '11-admin-report-detail'] },
 ]
 
 async function main() {
@@ -376,10 +379,23 @@ async function main() {
           )
         }
         const page = await context.newPage()
-        await page.goto(BASE + cfg.path, { waitUntil: 'networkidle' }).catch(() => {})
-        await page.waitForTimeout(1200)
+        // Stable captures: exercise the prefers-reduced-motion path so
+        // entrance animations never appear mid-flight in stitched shots.
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page
+          .goto(BASE + cfg.path, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+          .catch(() => {})
+        await page.waitForTimeout(1800)
         await page.screenshot({ path: path.join(outDir, `${vp.name}-${key}.png`), fullPage: false })
-        await page.screenshot({ path: path.join(outDir, `${vp.name}-${key}-full.png`), fullPage: true })
+        // Full page without stitching artifacts: resize the viewport to the
+        // content height instead of using fullPage (headless-shell stitching
+        // blanks out tall overflow-x:auto regions).
+        const contentH = await page.evaluate(() => document.documentElement.scrollHeight)
+        const tall = Math.min(Math.max(contentH, vp.height), 4600)
+        await page.setViewportSize({ width: vp.width, height: tall })
+        await page.waitForTimeout(400)
+        await page.screenshot({ path: path.join(outDir, `${vp.name}-${key}-full.png`), fullPage: false })
+        await page.setViewportSize({ width: vp.width, height: vp.height })
         await context.close()
         console.log(`shot ${vp.name}-${key}`)
       }

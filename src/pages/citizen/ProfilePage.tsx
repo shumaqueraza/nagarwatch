@@ -46,7 +46,6 @@ export function ProfilePage() {
     <>
       <div className="page-header">
         <h1>Profile</h1>
-        <p className="support">Your account details. Your email is private to you.</p>
       </div>
 
       <div className="card">

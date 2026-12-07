@@ -160,3 +160,26 @@ changes server-side with last-admin and self-demotion guards. Two notes:
 All backend logic, migrations, RLS, RPC contracts, image pipeline, Gemini
 flow and tests were preserved; the database received **no** destructive
 changes (migration 14 was already additive and is kept).
+
+## Round 3 addendum (2026-12-07): complete visual recomposition
+
+The round-2 pass restyled the existing layouts; it was rejected as "same
+skeleton, new paint". Round 3 replaced the design system and the composition
+of every screen (see DESIGN_RESEARCH.md round 3 for sources):
+
+- `global.css` rewritten from scratch: new "Moss" palette (green-black
+  surfaces #0a0f0b/#151c15, sage #c2e0b0, moss #55905c, amber/terracotta
+  status hues), oversized type scale, clay token system, staggered
+  entrance-motion system, spring dock states.
+- New layouts: landing nav pill + split hero with tilted preview stack,
+  oversized auth brand panel, dashboard hero slab, numbered report-form
+  sections, flat report history, status-word hero on detail pages, admin
+  stat-strip console + single actions panel, clay chip navigation.
+- Copy purge: decorative subtitles and captions removed across all screens.
+- Viewport matrix expanded to 320/360/390/430/768/1024/1366/1920 + 844x390
+  landscape; 212 screenshots captured per round via the mocked-backend
+  harness (tools/qa-shots.mjs); defects found and fixed in this round:
+  landing nav buttons wrapping at phone widths (nowrap + compact variant
+  under 375px), landing hero not splitting into two columns on desktop,
+  citizen column too narrow at desktop widths, screenshot-harness stitching
+  artifact (fixed by tall-viewport captures + reduced-motion emulation).

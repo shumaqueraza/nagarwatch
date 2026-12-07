@@ -286,7 +286,7 @@ export function AdminReportDetailPage() {
           <h1>
             {categoryLabel(report.category)} - {shortId(report.id)}
           </h1>
-          <p className="support">
+          <p className="meta">
             Submitted by {report.reporter_display_name ?? 'a citizen'} on {formatDateTime(report.created_at)} - version {version}
           </p>
         </div>

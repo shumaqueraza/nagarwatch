@@ -90,7 +90,6 @@ export function AdminAccountPage() {
     <>
       <div className="page-header">
         <h1>Account</h1>
-        <p className="support">Administrator account details and housekeeping.</p>
       </div>
 
       <div className="card">

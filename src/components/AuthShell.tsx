@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Eye, EyeOff } from 'lucide-react'
-import { Clock3, ImageOff, LockKeyhole } from 'lucide-react'
+import { Eye, EyeOff, Clock3, ImageOff, LockKeyhole } from 'lucide-react'
 import { statusIconSvg } from '../lib/mapIcons'
 import { STATUS_LABELS } from '../lib/status'
 import type { StatusId } from '../lib/types'
@@ -8,11 +7,11 @@ import type { StatusId } from '../lib/types'
 function BrandMark() {
   return (
     <span className="brand">
-      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="#1d2620" />
-        <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#323c31" />
-        <path d="M32 12c-9 6-14 13-14 21a14 14 0 0 0 28 0c0-8-5-15-14-21z" fill="#a9cf9e" />
-        <path d="M32 20v26M32 30l-7-5M32 38l8-6" stroke="#0c120e" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#1d261b" />
+        <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" fill="none" stroke="#354233" />
+        <path d="M32 12c-9 6-14 13-14 21a14 14 0 0 0 28 0c0-8-5-15-14-21z" fill="#c2e0b0" />
+        <path d="M32 20v26M32 30l-7-5M32 38l8-6" stroke="#0a0f0b" strokeWidth="3" strokeLinecap="round" fill="none" />
       </svg>
       NagarWatch
     </span>
@@ -37,10 +36,10 @@ const BRAND_POINTS = [
   },
 ]
 
-function StatusPreview() {
+function StatusTrack() {
   const track: StatusId[] = ['pending', 'assigned', 'in_progress', 'resolved']
   return (
-    <div className="hp-track" aria-hidden="true">
+    <div className="chip-track" aria-hidden="true">
       {track.map((s, i) => (
         <div className={`hp-track-row${i === 1 ? ' hp-active' : ''}`} key={s}>
           <span className={`map-marker map-marker-${s}`}>
@@ -54,7 +53,7 @@ function StatusPreview() {
 }
 
 /**
- * Split authentication layout: brand + reassurance panel on desktop, compact
+ * Split authentication layout: oversized brand panel on desktop, compact
  * single column on mobile. Dark claymorphism surfaces.
  */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
@@ -63,10 +62,13 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
       <div className="auth-brand">
         <BrandMark />
         <div>
+          <p className="auth-brand-word">
+            Report it. Watch it <span>get fixed.</span>
+          </p>
           <div className="auth-brand-list">
             {BRAND_POINTS.map((p) => (
               <li key={p.title}>
-                <p.icon aria-hidden="true" size={18} />
+                <p.icon aria-hidden="true" size={19} />
                 <div>
                   <strong>{p.title}</strong>
                   {p.body}
@@ -75,17 +77,17 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
             ))}
           </div>
           <div className="auth-brand-visual">
-            <StatusPreview />
+            <StatusTrack />
           </div>
         </div>
       </div>
       <div className="auth-panel-wrap">
-        <div className="only-mobile" style={{ marginBottom: 'var(--s5)' }}>
+        <div className="only-mobile" style={{ marginBottom: 'var(--s6)' }}>
           <BrandMark />
         </div>
-        <div className="page-header" style={{ marginBottom: 'var(--s5)' }}>
-          <h1 style={{ fontSize: 'clamp(1.75rem, 5vw, 2.25rem)' }}>{title}</h1>
-          {subtitle && <p className="support" style={{ fontSize: 'var(--text-m)' }}>{subtitle}</p>}
+        <div style={{ marginBottom: 'var(--s6)' }}>
+          <h1 style={{ fontSize: 'clamp(1.9rem, 5vw, 2.4rem)' }}>{title}</h1>
+          {subtitle && <p style={{ marginTop: 'var(--s2)', fontSize: 'var(--fs-2)', color: 'var(--ink-2)' }}>{subtitle}</p>}
         </div>
         {children}
       </div>
@@ -138,7 +140,7 @@ export function PasswordField({
           aria-label={visible ? 'Hide password' : 'Show password'}
           aria-pressed={visible}
         >
-          {visible ? <EyeOff aria-hidden="true" size={18} /> : <Eye aria-hidden="true" size={18} />}
+          {visible ? <EyeOff aria-hidden="true" size={19} /> : <Eye aria-hidden="true" size={19} />}
         </button>
       </div>
       <span id={`${id}-status`} className="visually-hidden" aria-live="polite">

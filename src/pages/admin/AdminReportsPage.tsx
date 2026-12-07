@@ -84,7 +84,6 @@ export function AdminReportsPage() {
     <>
       <div className="page-header">
         <h1>Reports</h1>
-        <p className="support">Every citizen report, newest first. Use the filters to narrow the queue.</p>
       </div>
 
       <div className="filters" role="search">

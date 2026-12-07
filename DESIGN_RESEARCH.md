@@ -90,3 +90,46 @@ blobs; icon-only navigation; light theme (dark-only product per requirement).
   `prefers-reduced-motion` respected; no continuous background effects.
 - Images: only user evidence photos exist; they load lazily with async
   decoding and reserved space (no layout shift).
+
+## Round 3 — complete visual recomposition (2026-12-07)
+
+Direction correction received: the previous result kept the old layout
+skeleton. Research was redone against award/reference galleries, explicitly
+excluding government/civic sources from the visual direction (they remain
+valid only for workflows, accessibility and information architecture).
+
+Inspected live (dated, honest):
+
+| Source | Date | Result and what was taken |
+| --- | --- | --- |
+| Awwwards - Sites of the Day (<https://www.awwwards.com/websites/>) | 2026-12-07 | Full SOTD listing for late Nov/early Dec 2026 (premotio, Monet 100, PDA Architecture, Casa Momo, etc.). Observed via markup, not thumbnails: typography-driven profiles dominate; typeface choice is first-class metadata (a dedicated font filter); strict short-caps metadata systems (SOTD/DEV/HM badges) instead of prose; filter rails with hex color swatches. Taken: typography as the primary design device, short uppercase metadata labels, restraint in copy. |
+| recent.design (formerly Godly; godly.website 301-redirects there) | 2026-12-07 | Component-scale inspiration feed. One third of entries are motion/interaction studies; recurring tactile/physical metaphors (DS game cards, stamps, knobs, film peel). Taken: claymorphism reads strongest at component scale (dock, buttons, chips, panels) rather than applied to whole pages. |
+| Framer showcase (<https://www.framer.com/showcase/>) | 2026-12-07 | ~66 featured sites, text extract only (no thumbnails - stated honestly). Brand-first naming, single-word marks, no marketing taglines in titles; hierarchy carried by the name's typography plus small credits. Taken: cut taglines/captions entirely; identity carried by the wordmark and layout. |
+| CSS Design Awards (<https://www.cssdesignawards.com/>) | 2026-12-07 | Page returned no usable extract (empty content block). Recorded as not inspected. |
+| SaaSFrame (<https://www.saasframe.io/>) | 2026-12-07 | HTTP 429 Too Many Requests. Recorded as not inspected. |
+| Dribbble / Mobbin | 2026-12-07 | Not fetched this round (JS-heavy/paywalled from this environment; time budget spent on the sources above). Recorded honestly. |
+
+### Design decisions translated from round 3
+
+1. **Typography leads.** Oversized Space Grotesk display scale (hero clamp
+   3.1-6rem, page h1 2.1-3rem, giant step numerals, big stat numbers), tight
+   tracking, uppercase micro-labels only where they carry structure
+   (table headers, filter labels).
+2. **Clay at component scale.** The dock, primary buttons, hero slabs, nav
+   pill, chips and stat strip get the full clay treatment (gradient surface,
+   top-highlight inset, soft deep shadow, press state). Lists, tables and
+   timelines stay flat hairline rows - clay is not applied to everything.
+3. **Composition changes, not paint.** New layouts per screen: floating clay
+   nav pill on landing; asymmetric hero with tilted product preview and
+   floating status/photo chips; giant numbered editorial steps; category chip
+   rails; dashboard hero slab with the primary action inside it; numbered
+   form sections (01-04); flat report history rows; status-word hero strip on
+   detail pages; single stat-strip console (hairline-divided) instead of
+   four boxed tiles; admin actions in one console panel.
+4. **Copy stripped.** All decorative subtitles/captions removed; identity
+   without taglines; interface text only where it drives action or prevents
+   error (password rule, consent, char counts, recovery states).
+5. **Motion system.** Staggered page-entrance rise (opacity/transform only,
+   60ms steps, disabled under prefers-reduced-motion), spring-eased dock
+   active state (lift + scale), button hover lift / press depth, hover
+   transitions on rows and chips. No continuous animations, no blur.

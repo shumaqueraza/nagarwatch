@@ -6,6 +6,7 @@ import { getSignedImageUrl } from '../../lib/signedUrl'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import { MiniMap } from '../../components/MiniMap'
 import { StatusBadge } from '../../components/StatusBadge'
+import { STATUS_LABELS } from '../../lib/status'
 import { EmptyState, Loading } from '../../components/EmptyState'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { AISuggestionPanel } from '../../components/AISuggestionPanel'
@@ -118,12 +119,11 @@ export function ReportDetailPage() {
         </div>
       )}
 
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--s3)', flexWrap: 'wrap' }}>
+      <div className="slab status-hero">
         <div>
+          <p className="meta">Report {shortId(report.id)} - submitted {formatDateTime(report.created_at)}</p>
           <h1>{categoryLabel(report.category)}</h1>
-          <p className="support">
-            Report {shortId(report.id)} - submitted {formatDateTime(report.created_at)}
-          </p>
+          <p className="status-word">{STATUS_LABELS[report.status]}</p>
         </div>
         <StatusBadge status={report.status} />
       </div>

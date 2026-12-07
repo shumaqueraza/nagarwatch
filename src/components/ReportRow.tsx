@@ -35,7 +35,7 @@ export function ReportRow({ report, detailHref }: ReportRowProps) {
   }, [report.photo_path])
 
   return (
-    <article className="card report-row">
+    <article className="report-row">
       {report.photo_path ? (
         thumbUrl ? (
           <img className="thumb" src={thumbUrl} alt={`Photo attached to report ${shortId(report.id)}`} />

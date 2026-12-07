@@ -1,46 +1,42 @@
 import { Link } from 'react-router-dom'
 import { FloatingDock } from './FloatingDock'
 import { ADMIN_DOCK_ITEMS, CITIZEN_DOCK_ITEMS } from '../lib/navigation'
-import { useAuth } from '../context/AuthContext'
 import type { ReactNode } from 'react'
 
 function BrandMark({ to = '/' }: { to?: string }) {
   return (
     <Link to={to} className="brand" aria-label="NagarWatch home">
-      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="14" fill="var(--green-800)" />
-        <path d="M32 12c-9 6-14 13-14 21a14 14 0 0 0 28 0c0-8-5-15-14-21z" fill="var(--on-primary)" />
-        <path d="M32 20v26M32 30l-7-5M32 38l8-6" stroke="var(--green-800)" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#1d261b" />
+        <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" fill="none" stroke="#354233" />
+        <path d="M32 12c-9 6-14 13-14 21a14 14 0 0 0 28 0c0-8-5-15-14-21z" fill="#c2e0b0" />
+        <path d="M32 20v26M32 30l-7-5M32 38l8-6" stroke="#0a0f0b" strokeWidth="3" strokeLinecap="round" fill="none" />
       </svg>
       NagarWatch
     </Link>
   )
 }
 
-/** Public shell for the landing page. No app dock. */
+/** Public shell: floating clay nav pill. No app dock. */
 export function PublicLayout({ children }: { children: ReactNode }) {
-  const { isSignedIn, isAdmin } = useAuth()
-
   return (
     <div className="public-shell">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-      <header className="topbar">
-        <div className="topbar-inner">
+      <div className="landing-nav">
+        <div className="landing-nav-inner">
           <BrandMark />
-          {isSignedIn ? (
-            <Link to={isAdmin ? '/admin' : '/home'} className="btn btn-secondary btn-sm">
-              Dashboard
+          <div className="landing-nav-actions">
+            <Link to="/signin" className="btn btn-secondary btn-sm">
+              Sign in
             </Link>
-          ) : (
-            <>
-              <Link to="/signin" className="btn btn-secondary btn-sm">Sign in</Link>
-              <Link to="/signup" className="btn btn-primary btn-sm">Get started</Link>
-            </>
-          )}
+            <Link to="/signup" className="btn btn-primary btn-sm">
+              Get started
+            </Link>
+          </div>
         </div>
-      </header>
+      </div>
       <main id="main-content" className="public-main">
         {children}
       </main>
@@ -50,8 +46,6 @@ export function PublicLayout({ children }: { children: ReactNode }) {
 
 /** Citizen shell: centered page, one dock on every screen size. */
 export function CitizenLayout({ children }: { children: ReactNode }) {
-  const { profile } = useAuth()
-
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">
@@ -60,9 +54,6 @@ export function CitizenLayout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="topbar-inner">
           <BrandMark to="/home" />
-          <span className="small muted only-desktop" style={{ order: 3 }}>
-            {profile?.display_name}
-          </span>
         </div>
       </header>
       <main id="main-content" className="page">
@@ -73,21 +64,16 @@ export function CitizenLayout({ children }: { children: ReactNode }) {
   )
 }
 
-/** Admin shell: centered page, one dock on every screen size. */
+/** Admin shell: centered wide page, one dock on every screen size. */
 export function AdminLayout({ children }: { children: ReactNode }) {
-  const { profile } = useAuth()
-
   return (
     <div className="admin-body">
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
       <header className="topbar">
-        <div className="topbar-inner">
+        <div className="topbar-inner wide">
           <BrandMark to="/admin" />
-          <span className="small muted only-desktop" style={{ order: 3 }}>
-            {profile?.display_name}
-          </span>
         </div>
       </header>
       <main id="main-content" className="admin-main">

@@ -23,23 +23,22 @@ export function AdminOverviewPage() {
     <>
       <div className="page-header">
         <h1>Overview</h1>
-        <p className="support">Live counts from the reports database. Nothing here is estimated.</p>
       </div>
 
-      <div className="stat-grid">
-        <div className="stat">
+      <div className="stat-strip" role="list" aria-label="Report counts">
+        <div role="listitem">
           <div className="stat-num">{counts.total}</div>
-          <div className="stat-label">Total reports</div>
+          <div className="stat-label">Total</div>
         </div>
-        <div className="stat">
+        <div role="listitem">
           <div className="stat-num">{counts.pending}</div>
-          <div className="stat-label">Pending review</div>
+          <div className="stat-label">Pending</div>
         </div>
-        <div className="stat">
+        <div role="listitem">
           <div className="stat-num">{counts.assigned + counts.in_progress}</div>
-          <div className="stat-label">Assigned / in progress</div>
+          <div className="stat-label">Active</div>
         </div>
-        <div className="stat">
+        <div role="listitem">
           <div className="stat-num">{counts.resolved}</div>
           <div className="stat-label">Resolved</div>
         </div>

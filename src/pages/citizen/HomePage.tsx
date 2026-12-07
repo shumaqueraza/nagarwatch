@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ClipboardList, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { getMyReports } from '../../lib/api/reports'
 import { ReportRow } from '../../components/ReportRow'
 import { EmptyState, Loading } from '../../components/EmptyState'
@@ -9,9 +9,8 @@ import { useAsyncData } from '../../hooks/useAsyncData'
 import { CATEGORIES } from '../../lib/categories'
 import { categoryIconSvg } from '../../lib/categoryIcons'
 import type { Paginated, ReportListItem } from '../../lib/types'
-import { relativeDays } from '../../lib/dates'
 
-/** Citizen dashboard: report first, quick categories, then the citizen's own activity. */
+/** Citizen dashboard: the report action is the hero, then quick categories, then activity. */
 export function HomePage() {
   const { profile } = useAuth()
   const { data, error, loading, reload } = useAsyncData<Paginated<ReportListItem>>(
@@ -26,25 +25,25 @@ export function HomePage() {
       <section className="dashboard-hero">
         <div>
           <p className="overline">Citizen dashboard</p>
-          <h1>
-            Hi{profile?.display_name ? `, ${profile.display_name}` : ''}.
-          </h1>
-          <p className="support">What needs reporting?</p>
+          <h1>Hi{profile?.display_name ? `, ${profile.display_name}` : ''}.</h1>
+          <p className="hero-copy">What needs reporting?</p>
         </div>
-        <Link to="/report/new" className="btn btn-primary btn-lg">
-          <Plus aria-hidden="true" /> Report a problem
-        </Link>
+        <div className="dash-cta">
+          <Link to="/report/new" className="btn btn-primary btn-xl">
+            <Plus aria-hidden="true" /> Report a problem
+          </Link>
+        </div>
       </section>
 
       <section className="section" aria-labelledby="quick-heading">
         <div className="section-heading">
           <h2 id="quick-heading">Quick start</h2>
         </div>
-        <div className="quick-categories">
+        <div className="quick-rail">
           {CATEGORIES.map((c) => (
             <Link className="quick-category" to="/report/new" state={{ category: c.id }} key={c.id}>
               <span className="gallery-icon" dangerouslySetInnerHTML={{ __html: categoryIconSvg(c.id) }} />
-              <span>{c.label}</span>
+              {c.label}
             </Link>
           ))}
         </div>
@@ -52,40 +51,29 @@ export function HomePage() {
 
       <section className="section" aria-labelledby="recent-heading">
         <div className="section-heading">
-          <div>
-            <h2 id="recent-heading">Your recent reports</h2>
-            <p className="support">Only you can see these.</p>
-          </div>
+          <h2 id="recent-heading">Your recent reports</h2>
           {hasReports && <Link to="/reports" className="small">See all</Link>}
         </div>
-
         {loading && <Loading label="Loading your reports…" />}
-        {!loading && !!error && <ErrorBanner error={error} onRetry={reload} />}
-
-        {!loading && !error && !hasReports && (
-          <EmptyState
-            icon={<ClipboardList aria-hidden="true" />}
-            title="You haven't submitted any reports yet"
-            body="When you report a waste problem, it will appear here and you can follow its progress."
-            action={<Link to="/report/new" className="btn btn-primary">Report a problem</Link>}
-          />
-        )}
-
-        {!loading && !error && hasReports && (
-          <div className="card-list" style={{ marginTop: 'var(--s4)' }}>
-            {data!.items.map((r) => (
-              <ReportRow key={r.id} report={r} detailHref={`/reports/${r.id}`} />
-            ))}
-          </div>
-        )}
-
-        {!loading && !error && data && data.total > data.items.length && (
-          <p className="small muted" style={{ marginTop: 'var(--s3)' }}>
-            Showing the {data.items.length} most recent of {data.total} reports
-            {profile?.display_name ? `, ${profile.display_name}` : ''}.{' '}
-            {data.items[0] && `Last submitted ${relativeDays(data.items[0].created_at)}.`}{' '}
-            <Link to="/reports">See all your reports</Link>.
-          </p>
+        {!!error && <ErrorBanner error={error} onRetry={reload} />}
+        {!loading && !error && data && (
+          hasReports ? (
+            <div>
+              {(data.items ?? []).map((r) => (
+                <ReportRow report={r} key={r.id} detailHref={`/reports/${r.id}`} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              title="No reports yet"
+              body="Your submitted reports and their statuses will appear here."
+              action={
+                <Link to="/report/new" className="btn btn-primary">
+                  Report a problem
+                </Link>
+              }
+            />
+          )
         )}
       </section>
     </>

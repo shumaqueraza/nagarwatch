@@ -52,7 +52,7 @@ export function MyReportsPage() {
     <>
       <div className="page-header">
         <h1>My reports</h1>
-        <p className="support">Every report you have submitted, with its current status.</p>
+        {data && <span className="badge tone-pending" style={{ marginBottom: '0.5rem' }}>{data.total} total</span>}
       </div>
 
       <div className="field" style={{ maxWidth: '20rem' }}>

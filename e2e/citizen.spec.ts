@@ -14,7 +14,7 @@ test.describe('citizen journeys', () => {
     await signIn(page, citizenEmail, citizenPassword)
 
     // The citizen dashboard puts the primary action first
-    await expect(page.getByRole('heading', { name: /Something needs reporting/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Hi,/ })).toBeVisible()
     await page.getByRole('link', { name: 'Report a problem' }).click()
 
     // Fill the form: category, location (tap map), description

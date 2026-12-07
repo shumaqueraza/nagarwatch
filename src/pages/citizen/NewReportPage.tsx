@@ -155,7 +155,7 @@ export function NewReportPage() {
       <>
         <div className="page-header">
           <h1>Photo upload failed</h1>
-          <p className="support">Your report was saved, but the photo could not be uploaded.</p>
+          <p className="small muted">Your report was saved, but the photo could not be uploaded.</p>
         </div>
         {submitError && <ErrorBanner error={submitError} />}
         <div className="card">
@@ -187,16 +187,13 @@ export function NewReportPage() {
     <>
       <div className="page-header">
         <h1>Report a problem</h1>
-        <p className="support">
-          Choose the category, place the location, and add details if you can.
-          Fields marked required are needed to submit the report.
-        </p>
       </div>
 
       {submitError && <ErrorBanner error={submitError} />}
 
       <form onSubmit={submit} noValidate>
-        <div className="form-card">
+        <section className="form-section" aria-labelledby="n-cat">
+          <div className="section-num"><span className="num" aria-hidden="true">01</span><h2 id="n-cat">Category</h2></div>
           <div className="field" id="field-category" aria-describedby={errors.category ? 'category-error' : undefined}>
             <label>Problem category <span aria-hidden="true">(required)</span></label>
             <div className="choice-list" role="radiogroup" aria-label="Problem category">
@@ -224,7 +221,11 @@ export function NewReportPage() {
             )}
           </div>
 
-          <div className="field" id="location-section" aria-describedby={errors.latitude ? 'location-error' : undefined}>
+        </section>
+
+        <section className="form-section" id="location-section" aria-labelledby="n-loc">
+          <div className="section-num"><span className="num" aria-hidden="true">02</span><h2 id="n-loc">Location</h2></div>
+          <div className="field" aria-describedby={errors.latitude ? 'location-error' : undefined}>
             <span className="label">Choose the location <span aria-hidden="true">(required)</span></span>
             <LocationPicker
               latitude={latitude}
@@ -246,8 +247,15 @@ export function NewReportPage() {
             )}
           </div>
 
-          <PhotoInput processed={photo} onChange={setPhoto} disabled={submitting} />
+        </section>
 
+        <section className="form-section">
+          <div className="section-num"><span className="num" aria-hidden="true">03</span><h2>Photo</h2></div>
+          <PhotoInput processed={photo} onChange={setPhoto} disabled={submitting} />
+        </section>
+
+        <section className="form-section" aria-labelledby="n-det">
+          <div className="section-num"><span className="num" aria-hidden="true">04</span><h2 id="n-det">Details</h2></div>
           <div className="field" id="field-landmark">
             <label htmlFor="landmark">Nearby landmark (optional)</label>
             <input
@@ -306,15 +314,12 @@ export function NewReportPage() {
           )}
 
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={!canSubmit}>
+            <button type="submit" className="btn btn-primary btn-xl btn-block" disabled={!canSubmit}>
               {submitting ? 'Submitting…' : 'Submit report'}
             </button>
-            <p className="small muted" style={{ margin: 0 }}>
-              Submitting twice on a slow connection is safe - the same
-              submission will not create duplicate reports.
-            </p>
+            <p className="meta" style={{ margin: 0 }}>Submitting twice is safe. It will not create a duplicate.</p>
           </div>
-        </div>
+        </section>
       </form>
 
       {duplicateInfo != null && duplicateInfo > 0 && (

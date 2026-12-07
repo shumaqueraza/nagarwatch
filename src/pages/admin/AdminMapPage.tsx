@@ -45,9 +45,7 @@ export function AdminMapPage() {
     <>
       <div className="page-header">
         <h1>Incident map</h1>
-        <p className="support">
-          Report locations from the database. Map data &copy; OpenStreetMap contributors.
-        </p>
+        <p className="meta">Map data &copy; OpenStreetMap contributors</p>
       </div>
 
       <div className="filters" style={{ marginBottom: 0 }}>
