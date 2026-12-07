@@ -11,5 +11,5 @@
 - [x] Verify admin delete in the real browser UI (two-step confirm, success banner).
 - [x] Update README/SETUP/SECURITY counts and migration list for migration 16.
 - [x] Remove QA seed reports from production database so final database is empty.
-- [ ] Commit and push `main` so Cloudflare Pages serves the fixes.
-- [ ] Confirm live site reflects latest build.
+- [x] Commit and push `main` (`9dde041`).
+- [ ] Confirm live Cloudflare Pages serves the latest bundle — currently still serving the older bundle; retry/connect the Pages deployment if this persists.
