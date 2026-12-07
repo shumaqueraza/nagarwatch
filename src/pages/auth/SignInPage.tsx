@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { LogIn, ShieldCheck, UserRound } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { authErrorMessage, validateEmail } from '../../lib/validation'
 import { AuthShell, PasswordField } from '../../components/AuthShell'
+import { getDemoAccounts, type DemoAccount } from '../../lib/demoAccounts'
 
 export function SignInPage() {
   const navigate = useNavigate()
@@ -11,6 +13,9 @@ export function SignInPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [demoBusy, setDemoBusy] = useState<DemoAccount['id'] | null>(null)
+  const [demoError, setDemoError] = useState<string | null>(null)
+  const demoAccounts = getDemoAccounts()
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -31,6 +36,24 @@ export function SignInPage() {
       return
     }
     navigate('/home', { replace: true })
+  }
+
+  const signInDemo = async (account: DemoAccount) => {
+    setDemoBusy(account.id)
+    setDemoError(null)
+    setNotice(null)
+    const { error: demoSignInError } = await supabase.auth.signInWithPassword({
+      email: account.email,
+      password: account.password,
+    })
+    setDemoBusy(null)
+    if (demoSignInError) {
+      setDemoError(
+        'This demo account is not available right now. Try the form above, or try again in a moment.',
+      )
+      return
+    }
+    navigate(account.id === 'admin' ? '/admin' : '/home', { replace: true })
   }
 
   const resetPassword = async () => {
@@ -93,6 +116,54 @@ export function SignInPage() {
           Forgot your password?
         </button>
       </p>
+
+      {demoAccounts.length > 0 && (
+        <section className="demo-access" aria-labelledby="demo-heading">
+          <div className="demo-access-head">
+            <span className="demo-kicker">Evaluation</span>
+            <h2 id="demo-heading">Try a demo account</h2>
+            <p>One click, no setup. Both accounts load sample content only.</p>
+          </div>
+          <div className="demo-list">
+            {demoAccounts.map((account) => {
+              const Icon = account.id === 'admin' ? ShieldCheck : UserRound
+              const isBusy = demoBusy === account.id
+              return (
+                <button
+                  key={account.id}
+                  type="button"
+                  className="demo-card"
+                  onClick={() => void signInDemo(account)}
+                  disabled={demoBusy !== null}
+                >
+                  <span className="demo-icon" aria-hidden="true">
+                    <Icon size={19} />
+                  </span>
+                  <span className="demo-copy">
+                    <strong>{account.label}</strong>
+                    <span>{isBusy ? 'Signing in…' : account.summary}</span>
+                    <code>{account.email}</code>
+                  </span>
+                  <span className="demo-arrow" aria-hidden="true">
+                    <LogIn size={17} />
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          {demoError && (
+            <p className="error-text" role="alert">
+              {demoError}
+            </p>
+          )}
+          <p className="demo-note">
+            The demo administrator is an ordinary administrator: it can manage
+            reports but cannot change account roles. Set <code>VITE_DEMO_LOGIN=false</code>{' '}
+            to hide this panel.
+          </p>
+        </section>
+      )}
+
       <hr className="divider" />
       <p className="small muted">
         New here? <Link to="/signup">Create an account</Link>

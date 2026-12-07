@@ -104,7 +104,7 @@ Open <http://localhost:5173>. Backend pages will complain until Supabase is set 
 The full walkthrough lives in **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**. The gist:
 
 1. Create a free Supabase project. Copy the URL and publishable key.
-2. Apply the 12 migrations with `npx supabase db push --remote`, or paste them into the SQL editor in order.
+2. Apply the 15 migrations with `npx supabase db push --remote`, or paste them into the SQL editor in order.
 3. Set Auth redirect URLs for localhost and, later, your production domain.
 4. Sign up your admin account normally. Promote it in the SQL Editor, never from the browser.
 5. Optionally set Gemini secrets and deploy the two Edge Functions.
@@ -126,7 +126,7 @@ Direct upload works too. Run `npm run build` locally and drag `dist/` into Cloud
 | `npm run typecheck` | `tsc -b` |
 | `npm run lint` | ESLint |
 | `npm run test` | 83 unit and component tests |
-| `npm run db:smoke` | 83 database and security checks on a disposable Postgres 17. Works on Windows, Linux, and macOS. |
+| `npm run db:smoke` | 117 database and security assertions on a disposable Postgres 17. Works on Windows, Linux, and macOS. |
 | `npm run e2e` | Playwright journeys. Skips with a clear message unless you supply test accounts. |
 
 Route-level code splitting is implemented (`React.lazy` per page). The
@@ -158,6 +158,52 @@ route is its own 3-18 kB chunk. Generated screenshots live in
 Features degrade gracefully. Hit a quota and that feature stops with a plain-language message. No silent upgrade, no surprise credit card.
 
 ---
+
+## Design system — "Sunbaked Clay" 🎨
+
+The frontend uses a warm, light claymorphism system built on the researched
+three-shadow formula (hue-tinted outer shadow, top-left sheen, bottom-right
+recess, light-direction gradient fills, clay radii 10–36 px, press-to-sink
+interactions). Clay depth is reserved for slabs, the dock, buttons, chips and
+wells; queues, tables and timelines stay flat hairline editorial surfaces.
+Fraunces carries display type, Manrope carries interface type. Fluid layout
+uses clamp() type and auto-fit/minmax grids with breakpoints only where a
+composition changes. Full rationale, fetched references and rejected
+alternatives: see `DESIGN_RESEARCH.md`.
+
+Sign-in also offers one-click demo accounts for evaluation. They are ordinary
+product accounts (the demo administrator cannot change roles), and the panel
+is removed with `VITE_DEMO_LOGIN=false`.
+
+## Role hierarchy & security 🔒
+
+`profiles.role` is `citizen` / `admin` / `super_admin` (migration
+`20261207000015_super_admin.sql`). Only an active **super admin** can change
+roles, and only through `admin_set_user_role` (SECURITY DEFINER, pinned
+search_path, audit row per change in `role_audit`). Super admin accounts are
+immutable through the RPC; ordinary admins cannot promote, demote or modify
+any account (including their own); signup is citizen-only; direct table writes
+are blocked by column grants plus the trigger layer. Bootstrap procedure:
+`SECURITY.md` and `SETUP_GUIDE.md` §3.6. Verified by the database smoke suite
+(117 assertions, `npm run db:smoke`).
+
+## Measured bundle performance 📊
+
+From the last production build (`npm run build`, rolldown-vite):
+
+- Eager bundle `index-*.js`: **~523 KB raw / ~153 KB gzip**
+- Styles `index-*.css`: **~54 KB raw / ~12 KB gzip**
+- **Leaflet is a separate lazy chunk**: 148 KB raw / 43 KB gzip — downloaded only
+  when a map surface mounts; every admin page, report page, map surface and
+  the AI panel is its own route/feature lazy chunk.
+- Fonts: Fraunces (display) + Manrope (interface) from Google Fonts with
+  `display=swap` + preconnect.
+- Route-level code splitting is on (`React.lazy` per page); images are
+  processed client-side (max edge 1600 px, JPEG) before upload.
+
+These are build-time measurements on the development machine; field LCP/INP on
+real devices was **not** measured (no instrumentation/traffic), so treat them
+as structural facts, not field scores.
 
 ## Docs 📚
 

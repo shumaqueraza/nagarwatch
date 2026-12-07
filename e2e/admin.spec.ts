@@ -16,10 +16,12 @@ test.describe('administrator journeys', () => {
 
     // Overview shows real counts only (D3.1)
     await expect(page.getByText('Total reports')).toBeVisible()
-    await expect(page.getByText('Pending review')).toBeVisible()
+    await expect(
+      page.getByRole('list', { name: 'Report counts' }).getByText('Pending review'),
+    ).toBeVisible()
 
     await page.getByRole('link', { name: 'Reports' }).first().click()
-    await page.getByRole('link', { name: 'Open' }).first().click()
+    await page.locator('.queue-card a:visible, .queue tbody a:visible').first().click()
 
     // Assign a team and move pending -> assigned
     await page.getByLabel('Assigned team').fill('Ward 1 E2E Crew')
@@ -34,17 +36,24 @@ test.describe('administrator journeys', () => {
   test('K2-15: concurrent admin edits produce a conflict banner, not silent overwrite', async ({ page, context }) => {
     await signIn(page, adminEmail, adminPassword)
     await page.goto('/admin/reports')
-    await page.getByRole('link', { name: 'Open' }).first().click()
+    await page.locator('.queue-card a:visible, .queue tbody a:visible').first().click()
     const reportUrl = page.url()
 
     // Second tab opens the same report (simulating another admin).
     const page2 = await context.newPage()
     await page2.goto(reportUrl)
+    // Make sure the second tab has finished its first load before the first
+    // tab writes, otherwise it would fetch the already-updated version.
+    await expect(page2.locator('.overline')).toContainText('version')
 
     // Tab 1 saves a detail change.
     await page.getByLabel('Assigned team').fill('Tab One Crew')
+    const firstSave = page.waitForResponse(
+      (r) => r.url().includes('/rpc/admin_update_report') && r.request().method() === 'POST',
+    )
     await page.getByRole('button', { name: 'Save details' }).click()
-    await expect(page.getByText('Tab One Crew')).toBeVisible()
+    await firstSave
+    await expect(page.getByRole('button', { name: 'Save details' })).toBeEnabled()
 
     // Tab 2 (stale version) tries to save: a conflict banner must appear.
     await page2.getByLabel('Assigned team').fill('Tab Two Crew')
@@ -87,7 +96,7 @@ test.describe('responsive navigation (J4, K2-20)', () => {
     await expect(dock).toBeVisible()
     // Every dock item has a visible text label (never icon-only).
     for (const label of ['Home', 'My reports', 'Report', 'Profile']) {
-      await expect(dock.getByText(label)).toBeVisible()
+      await expect(dock.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
 
     // The submit action must be fully visible above the dock (K2-20):
@@ -109,6 +118,6 @@ test.describe('responsive navigation (J4, K2-20)', () => {
     const dock = page.getByRole('navigation', { name: 'Primary' })
     await expect(dock).toBeVisible()
     await expect(page.locator('.dock-wrap')).toHaveCount(1)
-    await expect(dock.getByText('Report')).toBeVisible()
+    await expect(dock.getByRole('link', { name: 'Report', exact: true })).toBeVisible()
   })
 })

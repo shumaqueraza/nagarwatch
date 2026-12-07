@@ -5,8 +5,21 @@
  * secrets - they can never appear in a VITE_ variable.
  */
 
+// Vite replaces literal `import.meta.env.VITE_*` expressions at build time.
+// Dynamic access (import.meta.env[name]) survives the build unreplaced, so
+// every variable is read statically here and validated from this table.
+const rawEnv = {
+  VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+  VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
+  VITE_DEFAULT_MAP_LAT: import.meta.env.VITE_DEFAULT_MAP_LAT,
+  VITE_DEFAULT_MAP_LNG: import.meta.env.VITE_DEFAULT_MAP_LNG,
+  VITE_DEFAULT_MAP_ZOOM: import.meta.env.VITE_DEFAULT_MAP_ZOOM,
+  VITE_IMAGE_MAX_DIMENSION: import.meta.env.VITE_IMAGE_MAX_DIMENSION,
+  VITE_IMAGE_JPEG_QUALITY: import.meta.env.VITE_IMAGE_JPEG_QUALITY,
+} as Record<string, string | undefined>
+
 function requireEnv(name: string): string {
-  const value = import.meta.env[name]
+  const value = rawEnv[name]
   if (!value) {
     throw new Error(
       `Missing required environment variable ${name}. ` +
@@ -17,7 +30,7 @@ function requireEnv(name: string): string {
 }
 
 function optionalNumber(name: string, fallback: number): number {
-  const raw = import.meta.env[name]
+  const raw = rawEnv[name]
   const parsed = typeof raw === 'string' ? Number.parseFloat(raw) : Number.NaN
   return Number.isFinite(parsed) ? parsed : fallback
 }

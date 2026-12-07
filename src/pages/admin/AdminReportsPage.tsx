@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import { Link, useSearchParams } from 'react-router-dom'
+import { SearchX } from 'lucide-react'
 import { adminListReports } from '../../lib/api/admin'
 import { StatusBadge } from '../../components/StatusBadge'
 import { EmptyState, Loading } from '../../components/EmptyState'
 import { ErrorBanner } from '../../components/ErrorBanner'
 import { categoryLabel } from '../../lib/categories'
+import { CategoryGlyph } from '../../components/CategoryGlyph'
 import { STATUS_LABELS } from '../../lib/status'
 import { shortId } from '../../lib/ids'
 import { formatDate } from '../../lib/dates'
@@ -83,10 +85,17 @@ export function AdminReportsPage() {
   return (
     <>
       <div className="page-header">
-        <h1>Reports</h1>
+        <div>
+          <p className="eyebrow">Municipal console · queue</p>
+          <h1>Reports</h1>
+          <p className="lede" style={{ marginTop: 'var(--s2)' }}>
+            Every citizen submission, filtered and paged on the server.
+          </p>
+        </div>
+        <span className="topbar-note">Newest first</span>
       </div>
 
-      <div className="filters" role="search">
+      <div className="filters" role="search" aria-label="Filter reports">
         <div className="field">
           <label htmlFor="f-status">Status</label>
           <select id="f-status" value={status} onChange={(e) => updateParam('status', e.target.value)}>
@@ -135,7 +144,7 @@ export function AdminReportsPage() {
             type="search"
             value={searchInput}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="ID, category, description, landmark…"
+            placeholder="ID, category, landmark…"
           />
         </div>
       </div>
@@ -168,6 +177,28 @@ export function AdminReportsPage() {
 
       {!loading && !error && data && data.total > 0 && (
         <>
+          <div className="queue-summary">
+            <span aria-live="polite">
+              <strong>
+                {showingFrom}–{showingTo}
+              </strong>{' '}
+              of {data.total} report{data.total === 1 ? '' : 's'}
+              {hasFilters ? ' · filters active' : ''}
+            </span>
+            {hasFilters && (
+              <button
+                type="button"
+                className="btn btn-quiet btn-sm"
+                onClick={() => {
+                  setSearchInput('')
+                  setSearchParams({}, { replace: true })
+                }}
+              >
+                <SearchX size={15} aria-hidden="true" /> Clear filters
+              </button>
+            )}
+          </div>
+
           {/* Desktop table */}
           <div className="table-wrap only-desktop">
             <table className="queue">
@@ -190,8 +221,14 @@ export function AdminReportsPage() {
                     <td className="num">{shortId(r.id)}</td>
                     <td>{categoryLabel(r.category)}</td>
                     <td>{formatDate(r.created_at)}</td>
-                    <td>{r.landmark ?? '-'}</td>
-                    <td>{r.severity ? <span className={`sev sev-${r.severity}`}>{r.severity}</span> : <span className="muted">not set</span>}</td>
+                    <td>{r.landmark ?? '—'}</td>
+                    <td>
+                      {r.severity ? (
+                        <span className={`sev sev-${r.severity}`}>{r.severity}</span>
+                      ) : (
+                        <span className="muted">not set</span>
+                      )}
+                    </td>
                     <td>
                       <StatusBadge status={r.status} />
                     </td>
@@ -207,13 +244,14 @@ export function AdminReportsPage() {
           </div>
 
           {/* Mobile cards */}
-          <div className="card-list only-mobile" style={{ marginTop: 'var(--s3)' }}>
+          <div className="card-list only-mobile">
             {data.items.map((r) => (
               <article key={r.id} className="queue-card">
                 <div className="qc-top">
-                  <h3 style={{ fontSize: '1.0625rem' }}>
+                  <CategoryGlyph category={r.category} />
+                  <h3>
                     <Link to={`/admin/reports/${r.id}`}>
-                      {categoryLabel(r.category)} - {shortId(r.id)}
+                      {categoryLabel(r.category)} · {shortId(r.id)}
                     </Link>
                   </h3>
                   <StatusBadge status={r.status} />
@@ -221,7 +259,13 @@ export function AdminReportsPage() {
                 <div className="qc-meta">
                   <span>Submitted {formatDate(r.created_at)}</span>
                   {r.landmark && <span>{r.landmark}</span>}
-                  <span>{r.severity ? <span className={`sev sev-${r.severity}`}>{r.severity}</span> : 'no priority set'}</span>
+                  <span>
+                    {r.severity ? (
+                      <span className={`sev sev-${r.severity}`}>{r.severity}</span>
+                    ) : (
+                      'no priority set'
+                    )}
+                  </span>
                 </div>
               </article>
             ))}
@@ -229,10 +273,15 @@ export function AdminReportsPage() {
 
           <div className="pagination">
             <span className="page-info" aria-live="polite">
-              {showingFrom}-{showingTo} of {data.total}
+              {showingFrom}–{showingTo} of {data.total}
             </span>
             <div className="inline-actions">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPage(page - 1)} disabled={page <= 1}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setPage(page - 1)}
+                disabled={page <= 1}
+              >
                 Previous
               </button>
               <span className="small muted">

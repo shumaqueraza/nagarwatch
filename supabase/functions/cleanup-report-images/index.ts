@@ -136,7 +136,11 @@ Deno.serve(async (req: Request) => {
     .select('role, suspended_at')
     .eq('id', user.id)
     .single()
-  if (!profile || profile.suspended_at || profile.role !== 'admin') {
+  if (
+    !profile ||
+    profile.suspended_at ||
+    (profile.role !== 'admin' && profile.role !== 'super_admin')
+  ) {
     return fail('FORBIDDEN', 'Administrator access is required.')
   }
 

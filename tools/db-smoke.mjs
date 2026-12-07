@@ -143,9 +143,13 @@ async function main() {
       }
     }
 
-    // 3. Smoke test chunks, split on "-- @@" markers.
+    // 3. Smoke test chunks, split on "-- @@" markers. Every smoke-tests*.sql
+    //    file is picked up; smoke-tests.sql (setup) always runs first.
     if (!exitEarly) {
-      const smokeFiles = ['smoke-tests.sql', 'smoke-tests-2.sql', 'smoke-tests-3.sql', 'smoke-tests-4.sql']
+      const smokeFiles = fs
+        .readdirSync(toolsDir)
+        .filter((f) => /^smoke-tests.*\.sql$/.test(f))
+        .sort((a, b) => (a === 'smoke-tests.sql' ? -1 : b === 'smoke-tests.sql' ? 1 : a.localeCompare(b)))
       for (const f of smokeFiles) {
         const content = fs.readFileSync(path.join(toolsDir, f), 'utf8')
         const chunks = content.split(/^-- @@\s*$/m).map((c) => c.trim()).filter(Boolean)

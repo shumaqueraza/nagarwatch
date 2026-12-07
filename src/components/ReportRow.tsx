@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Camera } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { getSignedImageUrl } from '../lib/signedUrl'
 import type { ReportListItem } from '../lib/types'
@@ -7,6 +6,7 @@ import { categoryLabel } from '../lib/categories'
 import { StatusBadge } from './StatusBadge'
 import { formatDate } from '../lib/dates'
 import { shortId } from '../lib/ids'
+import { CategoryGlyph } from './CategoryGlyph'
 
 export interface ReportRowProps {
   report: ReportListItem
@@ -41,12 +41,12 @@ export function ReportRow({ report, detailHref }: ReportRowProps) {
           <img className="thumb" src={thumbUrl} alt={`Photo attached to report ${shortId(report.id)}`} />
         ) : (
           <div className="thumb-empty" aria-hidden="true">
-            <Camera size={20} />
+            <CategoryGlyph category={report.category} />
           </div>
         )
       ) : (
-        <div className="thumb-empty" aria-hidden="true">
-          <Camera size={20} />
+        <div className="thumb-empty thumb-category" aria-hidden="true">
+          <CategoryGlyph category={report.category} />
         </div>
       )}
       <div className="row-main">
@@ -55,6 +55,7 @@ export function ReportRow({ report, detailHref }: ReportRowProps) {
             {categoryLabel(report.category)} - {shortId(report.id)}
           </Link>
         </h3>
+        {report.description && <p className="row-desc">{report.description}</p>}
         <div className="row-meta">
           <StatusBadge status={report.status} />
           <span>Submitted {formatDate(report.created_at)}</span>

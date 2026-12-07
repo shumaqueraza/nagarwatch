@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowRight } from 'lucide-react'
 import { getMyReports } from '../../lib/api/reports'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import { ReportRow } from '../../components/ReportRow'
@@ -10,7 +11,7 @@ import { STATUS_IDS, type Paginated, type ReportListItem, type StatusId } from '
 
 const PAGE_SIZE = 25
 
-/** My reports: only the signed-in citizen's own reports, server-paginated. */
+/** My reports: a private ledger of the signed-in citizen's submissions. */
 export function MyReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const statusParam = searchParams.get('status')
@@ -51,31 +52,40 @@ export function MyReportsPage() {
   return (
     <>
       <div className="page-header">
-        <h1>My reports</h1>
-        {data && <span className="badge tone-pending" style={{ marginBottom: '0.5rem' }}>{data.total} total</span>}
+        <div>
+          <p className="eyebrow">Your ledger</p>
+          <h1>My reports</h1>
+          <p className="lede" style={{ marginTop: 'var(--s2)' }}>
+            Everything you have sent, newest first. Only you and the municipal team can read it.
+          </p>
+        </div>
+        {data && <span className="badge tone-pending">{data.total} total</span>}
       </div>
 
-      <div className="field" style={{ maxWidth: '20rem' }}>
-        <label htmlFor="status-filter">Filter by status</label>
-        <select id="status-filter" value={status ?? ''} onChange={(e) => changeFilter(e.target.value)}>
-          <option value="">All statuses</option>
-          {STATUS_IDS.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
+      <div className="filter-bar">
+        <div className="field" style={{ margin: 0, maxWidth: '22rem' }}>
+          <label htmlFor="status-filter">Filter by status</label>
+          <select id="status-filter" value={status ?? ''} onChange={(e) => changeFilter(e.target.value)}>
+            <option value="">All statuses</option>
+            {STATUS_IDS.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="small muted" style={{ alignSelf: 'end', margin: 0 }}>
+          Reports are private to your account.
+        </p>
       </div>
 
       {loading && <Loading label="Loading your reports…" />}
 
-      {!loading && !!error && (
-        <ErrorBanner error={error} onRetry={reload} />
-      )}
+      {!loading && !!error && <ErrorBanner error={error} onRetry={reload} />}
 
       {!loading && !error && data && data.total === 0 && (
         <EmptyState
-          title={status ? 'No reports with this status' : 'You haven\u2019t submitted any reports yet'}
+          title={status ? 'No reports with this status' : 'You haven’t submitted any reports yet'}
           body={
             status
               ? 'Try a different status filter, or clear it to see all your reports.'
@@ -93,7 +103,7 @@ export function MyReportsPage() {
         <>
           <p className="small muted" aria-live="polite">
             {data.total} report{data.total === 1 ? '' : 's'}
-            {status ? ` with status "${STATUS_LABELS[status]}"` : ''}
+            {status ? ` with status “${STATUS_LABELS[status]}”` : ''}
           </p>
           <div className="card-list" style={{ marginTop: 'var(--s3)' }}>
             {data.items.map((r) => (
@@ -101,16 +111,20 @@ export function MyReportsPage() {
             ))}
           </div>
           {!!moreError && <ErrorBanner error={moreError} onRetry={() => void loadMore()} compact />}
-          {data.items.length < data.total && (
-            <div className="pagination">
-              <span className="page-info">
-                Showing {data.items.length} of {data.total}
-              </span>
+          <div className="pagination">
+            <span className="page-info" aria-live="polite">
+              {data.items.length < data.total
+                ? `Showing ${data.items.length} of ${data.total}`
+                : `All ${data.total} report${data.total === 1 ? '' : 's'} loaded`}
+            </span>
+            {data.items.length < data.total && (
               <button type="button" className="btn btn-secondary" onClick={() => void loadMore()} disabled={loadingMore}>
-                {loadingMore ? 'Loading…' : 'Load more'}
+                {loadingMore ? 'Loading…' : (
+                  <>Load more <ArrowRight size={15} aria-hidden="true" /></>
+                )}
               </button>
-            </div>
-          )}
+            )}
+          </div>
         </>
       )}
     </>

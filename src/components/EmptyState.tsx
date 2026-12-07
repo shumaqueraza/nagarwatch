@@ -12,7 +12,7 @@ export function EmptyState({ icon, title, body, action }: EmptyStateProps) {
   return (
     <div className="empty-state">
       {icon}
-      <h2 style={{ fontSize: 'var(--h3)' }}>{title}</h2>
+      <h2>{title}</h2>
       {body && <p>{body}</p>}
       {action && <div>{action}</div>}
     </div>

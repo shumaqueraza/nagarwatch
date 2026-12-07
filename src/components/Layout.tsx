@@ -1,24 +1,25 @@
 import { Link } from 'react-router-dom'
+import { BrandMark } from './BrandMark'
 import { FloatingDock } from './FloatingDock'
 import { ADMIN_DOCK_ITEMS, CITIZEN_DOCK_ITEMS } from '../lib/navigation'
+import { useAuth } from '../context/AuthContext'
 import type { ReactNode } from 'react'
 
-function BrandMark({ to = '/' }: { to?: string }) {
+function BrandLink({ to = '/' }: { to?: string }) {
   return (
     <Link to={to} className="brand" aria-label="NagarWatch home">
-      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="16" fill="#1d261b" />
-        <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" fill="none" stroke="#354233" />
-        <path d="M32 12c-9 6-14 13-14 21a14 14 0 0 0 28 0c0-8-5-15-14-21z" fill="#c2e0b0" />
-        <path d="M32 20v26M32 30l-7-5M32 38l8-6" stroke="#0a0f0b" strokeWidth="3" strokeLinecap="round" fill="none" />
-      </svg>
+      <BrandMark />
       NagarWatch
     </Link>
   )
 }
 
-/** Public shell: floating clay nav pill. No app dock. */
+/**
+ * Public shell: a quiet brand bar and sign-in actions. The landing page owns
+ * its own composition; there is no second navigation once inside the app.
+ */
 export function PublicLayout({ children }: { children: ReactNode }) {
+  const { isSignedIn, isAdmin } = useAuth()
   return (
     <div className="public-shell">
       <a href="#main-content" className="skip-link">
@@ -26,14 +27,22 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </a>
       <div className="landing-nav">
         <div className="landing-nav-inner">
-          <BrandMark />
+          <BrandLink />
           <div className="landing-nav-actions">
-            <Link to="/signin" className="btn btn-secondary btn-sm">
-              Sign in
-            </Link>
-            <Link to="/signup" className="btn btn-primary btn-sm">
-              Get started
-            </Link>
+            {isSignedIn ? (
+              <Link to={isAdmin ? '/admin' : '/home'} className="btn btn-primary btn-sm">
+                Open workspace
+              </Link>
+            ) : (
+              <>
+                <Link to="/signin" className="btn btn-quiet btn-sm">
+                  Sign in
+                </Link>
+                <Link to="/signup" className="btn btn-primary btn-sm">
+                  Report a problem
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -44,7 +53,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
   )
 }
 
-/** Citizen shell: centered page, one dock on every screen size. */
+/** Citizen shell: one centred column and one floating dock, at every width. */
 export function CitizenLayout({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
@@ -53,7 +62,8 @@ export function CitizenLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="topbar">
         <div className="topbar-inner">
-          <BrandMark to="/home" />
+          <BrandLink to="/home" />
+          <span className="topbar-note">Citizen</span>
         </div>
       </header>
       <main id="main-content" className="page">
@@ -64,7 +74,7 @@ export function CitizenLayout({ children }: { children: ReactNode }) {
   )
 }
 
-/** Admin shell: centered wide page, one dock on every screen size. */
+/** Admin shell: a wider working canvas, same single dock. */
 export function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="admin-body">
@@ -73,7 +83,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="topbar">
         <div className="topbar-inner wide">
-          <BrandMark to="/admin" />
+          <BrandLink to="/admin" />
+          <span className="topbar-note">Municipal console</span>
         </div>
       </header>
       <main id="main-content" className="admin-main">

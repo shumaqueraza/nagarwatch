@@ -15,16 +15,18 @@ test.describe('citizen journeys', () => {
 
     // The citizen dashboard puts the primary action first
     await expect(page.getByRole('heading', { name: /Hi,/ })).toBeVisible()
-    await page.getByRole('link', { name: 'Report a problem' }).click()
+    await page.getByRole('link', { name: 'Start a report' }).click()
+    await expect(page).toHaveURL(/\/report\/new/)
 
     // Fill the form: category, location (tap map), description
-    await page.getByText('Overflowing bin', { exact: false }).click()
+    await page.getByRole('radio', { name: /^Overflowing bin/ }).check()
     await page.getByRole('heading', { name: 'Report a problem' }).waitFor()
     // Place a pin by clicking the map container center (manual placement
     // must work without geolocation permission - D2.2)
     await page.locator('.map-picker .leaflet-container').click()
     await page.getByText(/Chosen location:/).waitFor()
-    await page.getByLabel(/Describe the problem/).fill('E2E smoke: bin overflowing near the park gate.')
+    const description = `E2E smoke: bin overflowing near the park gate (${Date.now()}).`
+    await page.getByLabel(/Describe the problem/).fill(description)
 
     await page.getByRole('button', { name: 'Submit report' }).click()
 
@@ -34,7 +36,7 @@ test.describe('citizen journeys', () => {
 
     // The report appears in My reports (C5.1)
     await page.goto('/reports')
-    await expect(page.getByText(/E2E smoke: bin overflowing/)).toBeVisible()
+    await expect(page.getByText(description)).toBeVisible()
   })
 
   test('K2-4: citizen sees only their own reports and the public timeline', async ({ page }) => {
@@ -43,13 +45,13 @@ test.describe('citizen journeys', () => {
     await page.getByText(/NW-/).first().click()
     // Detail shows status + timeline; internal notes are never present (D2.4)
     await expect(page.getByRole('heading', { name: 'Updates' })).toBeVisible()
-    await expect(page.getByText('internal')).toHaveCount(0)
+    await expect(page.locator('.timeline')).not.toContainText('internal note')
   })
 
   test('K2-14: duplicate submission returns the same report (idempotency UX guard)', async ({ page }) => {
     await signIn(page, citizenEmail, citizenPassword)
     await page.goto('/report/new')
-    await page.getByText('Other', { exact: false }).first().click()
+    await page.getByRole('radio', { name: /^Other/ }).check()
     await page.locator('.map-picker .leaflet-container').click()
     await page.getByText(/Chosen location:/).waitFor()
     const uniqueDesc = `E2E idempotency ${Date.now()}`
@@ -62,8 +64,7 @@ test.describe('citizen journeys', () => {
     // restoring the same key is a server concern; here we verify the UI
     // flow exposes exactly one new report for this description.
     await page.goto('/reports')
-    const matches = await page.getByText(uniqueDesc).count()
-    expect(matches).toBe(1)
+    await expect(page.getByText(uniqueDesc)).toHaveCount(1)
     void firstUrl
   })
 })

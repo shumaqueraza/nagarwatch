@@ -85,6 +85,31 @@ Visual QA without a backend: `npm run build && node tools/qa-shots.mjs`
 mocks the Supabase API and screenshots every route across the viewport
 matrix (320/390/768/844-landscape/1366/1920) into `tools/qa-shots/`.
 
+### One-click demo accounts (evaluation only) **[AUTOMATIC once created]**
+
+The sign-in page can show two ordinary demo accounts:
+
+- **Demo citizen** — report a problem, follow its timeline, ask for a
+  re-review.
+- **Demo administrator** — triage the queue, assign a crew, resolve reports,
+  open the incident map. It is an **ordinary** administrator and **cannot**
+  change any account role (the database rejects the attempt anyway).
+
+Create them through the normal signup flow (so they are ordinary accounts),
+then point the app at them with optional public variables in `.env.local`:
+
+```ini
+# VITE_DEMO_LOGIN=true
+# VITE_DEMO_CITIZEN_EMAIL=demo.citizen@nagarwatch.app
+# VITE_DEMO_CITIZEN_PASSWORD=change-me
+# VITE_DEMO_ADMIN_EMAIL=demo.admin@nagarwatch.app
+# VITE_DEMO_ADMIN_PASSWORD=change-me
+```
+
+Set `VITE_DEMO_LOGIN=false` for a real municipal deployment: the panel and
+the credentials disappear from the interface. Never point this at real
+citizen or municipal accounts.
+
 ---
 
 ## L3. Create and configure Supabase
@@ -135,6 +160,8 @@ All migrations live in `supabase/migrations/` and run in filename order:
 20261206000011_functions_admin.sql          admin_* RPCs (queue, review, map, overview)
 20261206000012_functions_ai.sql             claim_ai_job / finish_ai_job (service-role)
 20261206000013_storage.sql                  private bucket + storage RLS policies
+20261206000014_admin_roles.sql             admin role management RPCs + elevation guard
+20261207000015_super_admin.sql             super-admin hierarchy, role audit, immutable super admin
 ```
 
 **Option A — Supabase CLI [AUTOMATIC once linked]:**
@@ -148,7 +175,7 @@ npx supabase db push               # applies every migration in order
 **Option B — Dashboard SQL editor [MANUAL]:**
 
 Open **SQL Editor** in the Supabase dashboard, paste the content of each
-migration file **in the order listed above**, and run each one. All 12 files
+migration file **in the order listed above**, and run each one. All 15 files
 have been verified to apply cleanly, in order, on PostgreSQL 17 (the same
 engine Supabase runs).
 
@@ -194,26 +221,34 @@ In **Authentication → Sign In / Up**: for a quick local start you may disable
 Supabase's built-in email sender works on Free with strict hourly limits
 (Supabase branding on the emails cannot be removed on Free).
 
-### 3.6 Create the first administrator **[MANUAL — secure procedure]**
+### 3.6 Bootstrap the Super Admin (owner) **[MANUAL — secure procedure]**
 
-1. Open the app and **Sign up** normally with the email that will become the
-   admin (e.g. `admin@example.com`). Every new account is a `citizen` —
-   there is no self-service elevation anywhere in the code.
-2. In the Supabase dashboard open **SQL Editor** and run:
+1. Open the app and **Sign up** normally with the email that will be the owner
+   (e.g. `owner@example.com`). Every new account is a `citizen` — there is no
+   self-service elevation anywhere in the code.
+2. In the Supabase dashboard open **SQL Editor** and run (runs with table-owner
+   privileges and no JWT identity — exactly the context the design expects):
 
    ```sql
    update public.profiles
-   set role = 'admin'
-   where id = (select id from auth.users where email = 'admin@example.com');
+   set role = 'super_admin'
+   where id = (select id from auth.users where email = 'owner@example.com');
 
    -- verify
-   select email, p.role from public.profiles p
-   join auth.users u on u.id = p.id where p.role = 'admin';
+   select email, role from public.profiles where role = 'super_admin';
    ```
 
+3. Sign in as that account: **Access control** (admin → Account) is now
+   available. Only a super admin can appoint or remove ordinary
+   administrators — and super admin accounts are immutable through the app
+   (revoking/transferring is the same SQL-editor path, documented in
+   `SECURITY.md`). Every in-app role change is written to `public.role_audit`.
+
 This is the only supported path. Role changes are blocked at three levels for
-regular clients: no column-level grant on `role`, a trigger guard, and RLS.
-Never expose the service-role key in the browser to "promote" users.
+regular clients: no column-level grant on `role`, the `profiles_protect_role`
+trigger (now super-admin-only), and RLS. Never expose the service-role key in
+the browser to "promote" users. Applies once migration
+`20261207000015_super_admin.sql` has run (it is part of the ordered set).
 
 ---
 
@@ -397,7 +432,7 @@ Back in Supabase → **Authentication → URL Configuration**:
 ## L8. Pre-hosting checklist
 
 - [ ] Supabase project created (Free plan; no payment method added).
-- [ ] All 12 migrations applied in order (`npx supabase db push` or SQL editor).
+- [ ] All 15 migrations applied in order (`npx supabase db push` or SQL editor).
 - [ ] RLS verified (`rowsecurity = true` on every public table).
 - [ ] `report-images` bucket exists, private, JPEG-only, 5 MB limit, policies visible.
 - [ ] First admin account created by app signup and promoted via SQL Editor.
@@ -448,7 +483,7 @@ Back in Supabase → **Authentication → URL Configuration**:
    returns an error/empty result for B, and A's path fails RLS checks.
 4. Citizen B requesting AI analysis on A's report gets `FORBIDDEN` (403).
 
-The same isolation is asserted automatically by `npm run db:smoke` (83/83
+The same isolation is asserted automatically by `npm run db:smoke` (117/117
 passing) and covered by `npm run e2e` when credentials are configured.
 
 ### End-to-end tests **[AUTOMATIC once credentials exist]**

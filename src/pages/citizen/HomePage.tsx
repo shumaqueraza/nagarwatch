@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Plus } from 'lucide-react'
+import { ArrowUpRight, Plus } from 'lucide-react'
 import { getMyReports } from '../../lib/api/reports'
 import { ReportRow } from '../../components/ReportRow'
 import { EmptyState, Loading } from '../../components/EmptyState'
@@ -10,7 +10,7 @@ import { CATEGORIES } from '../../lib/categories'
 import { categoryIconSvg } from '../../lib/categoryIcons'
 import type { Paginated, ReportListItem } from '../../lib/types'
 
-/** Citizen dashboard: the report action is the hero, then quick categories, then activity. */
+/** Citizen dashboard: a warm greeting, one obvious action, then your activity. */
 export function HomePage() {
   const { profile } = useAuth()
   const { data, error, loading, reload } = useAsyncData<Paginated<ReportListItem>>(
@@ -22,22 +22,28 @@ export function HomePage() {
 
   return (
     <>
-      <section className="dashboard-hero">
-        <div>
-          <p className="overline">Citizen dashboard</p>
-          <h1>Hi{profile?.display_name ? `, ${profile.display_name}` : ''}.</h1>
-          <p className="hero-copy">What needs reporting?</p>
+      <section className="dashboard-hero" aria-labelledby="dash-heading">
+        <div className="dash-welcome">
+          <p className="eyebrow">Citizen dashboard</p>
+          <h1 id="dash-heading">Hi{profile?.display_name ? `, ${profile.display_name}` : ''}.</h1>
+          <p className="lede">What did you notice on your way here?</p>
         </div>
         <div className="dash-cta">
-          <Link to="/report/new" className="btn btn-primary btn-xl">
-            <Plus aria-hidden="true" /> Report a problem
+          <span className="eyebrow" style={{ color: '#f6ddce' }}>One minute</span>
+          <h2>Report a problem</h2>
+          <p>Drop a pin, add a photo, and the municipal team takes it from there.</p>
+          <Link to="/report/new" className="btn btn-xl">
+            <Plus aria-hidden="true" /> Start a report
           </Link>
         </div>
       </section>
 
       <section className="section" aria-labelledby="quick-heading">
         <div className="section-heading">
-          <h2 id="quick-heading">Quick start</h2>
+          <div>
+            <p className="section-kicker">Quick start</p>
+            <h2 id="quick-heading">What needs fixing?</h2>
+          </div>
         </div>
         <div className="quick-rail">
           {CATEGORIES.map((c) => (
@@ -51,14 +57,21 @@ export function HomePage() {
 
       <section className="section" aria-labelledby="recent-heading">
         <div className="section-heading">
-          <h2 id="recent-heading">Your recent reports</h2>
-          {hasReports && <Link to="/reports" className="small">See all</Link>}
+          <div>
+            <p className="section-kicker">Your activity</p>
+            <h2 id="recent-heading">Recent reports</h2>
+          </div>
+          {hasReports && (
+            <Link to="/reports" className="inline-actions" style={{ fontWeight: 700 }}>
+              See all <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          )}
         </div>
         {loading && <Loading label="Loading your reports…" />}
         {!!error && <ErrorBanner error={error} onRetry={reload} />}
         {!loading && !error && data && (
           hasReports ? (
-            <div>
+            <div className="card-list">
               {(data.items ?? []).map((r) => (
                 <ReportRow report={r} key={r.id} detailHref={`/reports/${r.id}`} />
               ))}
@@ -66,7 +79,7 @@ export function HomePage() {
           ) : (
             <EmptyState
               title="No reports yet"
-              body="Your submitted reports and their statuses will appear here."
+              body="The first thing you report will appear here with its full status timeline."
               action={
                 <Link to="/report/new" className="btn btn-primary">
                   Report a problem

@@ -215,7 +215,7 @@ Deno.serve(async (req: Request) => {
   if (profile.suspended_at) {
     return fail('ACCOUNT_SUSPENDED', 'This account cannot request AI analysis.')
   }
-  const isAdmin = profile.role === 'admin'
+  const isAdmin = profile.role === 'admin' || profile.role === 'super_admin'
 
   // 3. Explicit consent (mandatory, never pre-checked in the UI).
   if (body.consent !== true) {

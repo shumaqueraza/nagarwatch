@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { HardDrive, LogOut, ShieldCheck, UserCog } from 'lucide-react'
 import { formatDate } from '../../lib/dates'
 import { useAuth } from '../../context/AuthContext'
 import { supabase } from '../../lib/supabase'
@@ -14,9 +15,14 @@ interface CleanupResult {
   warnings: string[]
 }
 
-/** Administrator account page: identity, sign out, storage housekeeping. */
+/**
+ * Administrator account console: identity, role hierarchy and storage
+ * housekeeping. Role controls render only for a super administrator, and the
+ * database enforces the same rule regardless of what the client shows.
+ */
 export function AdminAccountPage() {
   const { profile, session, signOut } = useAuth()
+  const isSuperAdmin = profile?.role === 'super_admin'
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<CleanupResult | null>(null)
   const [cleanupError, setCleanupError] = useState<AppError | null>(null)
@@ -34,7 +40,11 @@ export function AdminAccountPage() {
       })
       .catch((err) => {
         if (active) {
-          setRoleError(err instanceof AppError ? err : new AppError('NETWORK', 'We could not load administrators. Please try again.'))
+          setRoleError(
+            err instanceof AppError
+              ? err
+              : new AppError('NETWORK', 'We could not load administrators. Please try again.'),
+          )
         }
       })
     return () => {
@@ -47,12 +57,20 @@ export function AdminAccountPage() {
     setRoleError(null)
     setRoleNotice(null)
     try {
-      const result = await adminSetUserRole(email, targetRole)
-      setRoleNotice(result.changed ? `${result.email} is now ${result.role}.` : `${result.email} already has that role.`)
-      if (result.changed) setRoleEmail('')
+      const outcome = await adminSetUserRole(email, targetRole)
+      setRoleNotice(
+        outcome.changed
+          ? `${outcome.email} is now ${outcome.role}.`
+          : `${outcome.email} already has that role.`,
+      )
+      if (outcome.changed) setRoleEmail('')
       setAdmins(await adminListUserRoles())
     } catch (err) {
-      setRoleError(err instanceof AppError ? err : new AppError('NETWORK', 'We could not reach the server. Check your connection and try again.'))
+      setRoleError(
+        err instanceof AppError
+          ? err
+          : new AppError('NETWORK', 'We could not reach the server. Check your connection and try again.'),
+      )
     } finally {
       setRoleBusy(false)
     }
@@ -80,171 +98,232 @@ export function AdminAccountPage() {
       }
       setResult(payload as CleanupResult)
     } catch (err) {
-      setCleanupError(err instanceof AppError ? err : new AppError('NETWORK', 'We could not reach the server. Check your connection and try again.'))
+      setCleanupError(
+        err instanceof AppError
+          ? err
+          : new AppError('NETWORK', 'We could not reach the server. Check your connection and try again.'),
+      )
     } finally {
       setBusy(false)
     }
   }
 
+  const email = session?.user?.email ?? ''
+  const initial = (profile?.display_name?.trim() || email || 'A').slice(0, 1).toUpperCase()
+
   return (
     <>
       <div className="page-header">
-        <h1>Account</h1>
+        <div>
+          <p className="eyebrow">Municipal console · account</p>
+          <h1>Account</h1>
+        </div>
+        <span className="topbar-note">{isSuperAdmin ? 'Super admin' : 'Administrator'}</span>
       </div>
 
-      <div className="card">
-        <h2 style={{ fontSize: 'var(--h3)' }}>Signed in as</h2>
-        <dl className="meta-list" style={{ marginTop: 'var(--s3)' }}>
-          <div className="meta-row">
-            <dt>Display name</dt>
-            <dd>{profile?.display_name ?? '-'}</dd>
-          </div>
-          <div className="meta-row">
-            <dt>Email</dt>
-            <dd>{session?.user?.email ?? '-'}</dd>
-          </div>
-          <div className="meta-row">
-            <dt>Role</dt>
-            <dd>Administrator</dd>
-          </div>
-          <div className="meta-row">
-            <dt>Member since</dt>
-            <dd>{formatDate(profile?.created_at)}</dd>
-          </div>
-        </dl>
-      </div>
+      <section className="identity-hero" aria-label="Signed-in administrator">
+        <span className="monogram" aria-hidden="true">{initial}</span>
+        <div>
+          <h2>{profile?.display_name || 'Administrator'}</h2>
+          <p className="meta">{email}</p>
+        </div>
+        <div className="identity-facts">
+          <span>
+            <ShieldCheck size={16} aria-hidden="true" />
+            {isSuperAdmin ? 'Super administrator' : 'Administrator'}
+          </span>
+          <span>Since {formatDate(profile?.created_at)}</span>
+        </div>
+      </section>
 
-      <div className="card" style={{ marginTop: 'var(--s3)' }}>
-        <h2 style={{ fontSize: 'var(--h3)' }}>Access control</h2>
-        <p className="small muted" style={{ margin: 'var(--s2) 0 var(--s3)' }}>
-          Promote or remove administrators by email. Role checks happen in the database,
-          so only an administrator can use this. You cannot change your own role or remove
-          the last administrator.
-        </p>
-
-        <form
-          className="role-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void changeRole(roleEmail, 'admin')
-          }}
-        >
-          <div className="field">
-            <label htmlFor="role-email">Email address</label>
-            <input
-              id="role-email"
-              type="email"
-              value={roleEmail}
-              onChange={(e) => setRoleEmail(e.target.value)}
-              placeholder="person@example.com"
-              autoComplete="off"
-            />
+      <div className="account-grid">
+        <section className="panel" aria-labelledby="access-heading">
+          <div className="cluster" style={{ justifyContent: 'space-between' }}>
+            <div>
+              <p className="section-kicker">Role hierarchy</p>
+              <h2
+                id="access-heading"
+                style={{ fontSize: 'var(--fs-h3)', fontFamily: 'var(--font)', fontWeight: 800 }}
+              >
+                Access control
+              </h2>
+            </div>
+            <UserCog aria-hidden="true" size={22} style={{ color: 'var(--sage-deep)' }} />
           </div>
-          <div className="inline-actions">
-            <button type="submit" className="btn btn-primary btn-sm" disabled={roleBusy || !roleEmail.trim()}>
-              Make admin
-            </button>
+
+          <p className="hint" style={{ marginTop: 'var(--s2)' }}>
+            Authorization is enforced by the database. Only a super administrator
+            can change roles, super admin accounts are immutable here, and every
+            change is written to an audit log.
+          </p>
+
+          {isSuperAdmin ? (
+            <form
+              className="role-form"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void changeRole(roleEmail, 'admin')
+              }}
+            >
+              <div className="field">
+                <label htmlFor="role-email">Email address</label>
+                <input
+                  id="role-email"
+                  type="email"
+                  value={roleEmail}
+                  onChange={(e) => setRoleEmail(e.target.value)}
+                  placeholder="person@example.com"
+                  autoComplete="off"
+                />
+              </div>
+              <div className="inline-actions">
+                <button type="submit" className="btn btn-primary btn-sm" disabled={roleBusy || !roleEmail.trim()}>
+                  Make admin
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={roleBusy || !roleEmail.trim()}
+                  onClick={() => void changeRole(roleEmail, 'citizen')}
+                >
+                  Remove admin
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="panel panel--well" style={{ marginTop: 'var(--s4)' }}>
+              <p className="small" style={{ margin: 0, fontWeight: 700 }}>
+                Role changes are managed by the super administrator.
+              </p>
+              <p className="hint" style={{ marginTop: 'var(--s2)' }}>
+                You can review the current team below, but promotion and removal
+                are restricted at the database level.
+              </p>
+            </div>
+          )}
+
+          {admins.length > 0 && (
+            <ul className="role-list" aria-label="Current administrators">
+              {admins.map((entry) => {
+                const isSelf = entry.email.toLowerCase() === (session?.user?.email ?? '').toLowerCase()
+                const isSuper = entry.role === 'super_admin'
+                const canRemove = isSuperAdmin && !isSelf && !isSuper
+                return (
+                  <li className="role-row" key={entry.email}>
+                    <span className="role-email">
+                      {entry.email}
+                      {entry.display_name ? ` · ${entry.display_name}` : ''}
+                      {entry.suspended ? ' (suspended)' : ''}
+                    </span>
+                    <span className="inline-actions">
+                      {isSuper && <span className="badge tone-resolved">Super admin</span>}
+                      {isSelf && !isSuper && <span className="badge tone-pending">You</span>}
+                      {canRemove && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost-danger btn-sm"
+                          disabled={roleBusy}
+                          onClick={() => void changeRole(entry.email, 'citizen')}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          {roleError && (
+            <p className="error-text" role="alert" style={{ marginTop: 'var(--s3)' }}>
+              {roleError.message}
+            </p>
+          )}
+          {roleNotice && (
+            <p className="small" role="status" style={{ marginTop: 'var(--s3)', fontWeight: 700 }}>
+              {roleNotice}
+            </p>
+          )}
+        </section>
+
+        <aside className="stack">
+          <section className="panel panel--well" aria-labelledby="storage-heading">
+            <div className="cluster" style={{ justifyContent: 'space-between' }}>
+              <div>
+                <p className="section-kicker">Housekeeping</p>
+                <h2
+                  id="storage-heading"
+                  style={{ fontSize: 'var(--fs-h3)', fontFamily: 'var(--font)', fontWeight: 800 }}
+                >
+                  Storage cleanup
+                </h2>
+              </div>
+              <HardDrive aria-hidden="true" size={20} style={{ color: 'var(--ink-2)' }} />
+            </div>
+            <p className="hint" style={{ marginTop: 'var(--s2)' }}>
+              Uploads and database writes are separate. If a connection failed
+              between uploading a photo and attaching it, an unreferenced object
+              can remain. This scans up to 200 user folders per run and removes
+              objects no report row references.
+            </p>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              disabled={roleBusy || !roleEmail.trim()}
-              onClick={() => void changeRole(roleEmail, 'citizen')}
+              style={{ marginTop: 'var(--s3)' }}
+              onClick={() => void runCleanup()}
+              disabled={busy}
             >
-              Remove admin
+              {busy ? 'Scanning…' : 'Run cleanup scan'}
             </button>
-          </div>
-        </form>
-
-        {admins.length > 0 && (
-          <ul className="role-list" aria-label="Current administrators">
-            {admins.map((entry) => {
-              const isSelf = entry.email.toLowerCase() === (session?.user?.email ?? '').toLowerCase()
-              return (
-                <li className="role-row" key={entry.email}>
-                  <span className="role-email">
-                    {entry.email}
-                    {entry.display_name ? ` · ${entry.display_name}` : ''}
-                    {entry.suspended ? ' (suspended)' : ''}
-                  </span>
-                  {!isSelf && (
-                    <button
-                      type="button"
-                      className="btn btn-ghost-danger btn-sm"
-                      disabled={roleBusy}
-                      onClick={() => void changeRole(entry.email, 'citizen')}
-                    >
-                      Remove
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-
-        {roleError && (
-          <p className="error-text" role="alert" style={{ marginTop: 'var(--s3)' }}>
-            {roleError.message}
-          </p>
-        )}
-        {roleNotice && (
-          <p className="small" role="status" style={{ marginTop: 'var(--s3)' }}>
-            {roleNotice}
-          </p>
-        )}
-      </div>
-
-      <div className="card" style={{ marginTop: 'var(--s3)' }}>
-        <h2 style={{ fontSize: 'var(--h3)' }}>Storage cleanup</h2>
-        <p className="small muted" style={{ margin: 'var(--s2) 0 var(--s3)' }}>
-          Storage uploads and database writes are separate operations. If a
-          citizen&apos;s connection failed between uploading a photo and
-          attaching it, an unreferenced object can remain in the private
-          bucket. This tool scans up to 200 user folders per run and removes
-          objects that no report row references. Run it again if it reports
-          remaining folders.
-        </p>
-        <button type="button" className="btn btn-secondary" onClick={() => void runCleanup()} disabled={busy}>
-          {busy ? 'Scanning…' : 'Run cleanup scan'}
-        </button>
-        {cleanupError && (
-          <p className="error-text" role="alert" style={{ marginTop: 'var(--s3)' }}>
-            {cleanupError.message}
-          </p>
-        )}
-        {result && (
-          <div role="status" style={{ marginTop: 'var(--s3)' }}>
-            <p className="small">
-              Scanned {result.scanned_report_folders} report folder(s); deleted{' '}
-              {result.deleted.length} orphaned object(s); {result.user_folders_remaining} folder(s) left for a
-              follow-up run.
-            </p>
-            {result.warnings.length > 0 && (
-              <details>
-                <summary className="small" style={{ cursor: 'pointer' }}>
-                  {result.warnings.length} warning(s)
-                </summary>
-                <ul className="small muted" style={{ marginTop: 'var(--s2)' }}>
-                  {result.warnings.slice(0, 50).map((w, i) => (
-                    <li key={i}>{w}</li>
-                  ))}
-                </ul>
-              </details>
+            {cleanupError && (
+              <p className="error-text" role="alert" style={{ marginTop: 'var(--s3)' }}>
+                {cleanupError.message}
+              </p>
             )}
-          </div>
-        )}
-      </div>
+            {result && (
+              <div role="status" style={{ marginTop: 'var(--s3)' }}>
+                <p className="small" style={{ margin: 0 }}>
+                  Scanned {result.scanned_report_folders} report folder(s); deleted{' '}
+                  {result.deleted.length} orphaned object(s); {result.user_folders_remaining}{' '}
+                  folder(s) left for a follow-up run.
+                </p>
+                {result.warnings.length > 0 && (
+                  <details style={{ marginTop: 'var(--s2)' }}>
+                    <summary className="small" style={{ cursor: 'pointer' }}>
+                      {result.warnings.length} warning(s)
+                    </summary>
+                    <ul className="small muted" style={{ marginTop: 'var(--s2)' }}>
+                      {result.warnings.slice(0, 50).map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
+            )}
+          </section>
 
-      <div className="card" style={{ marginTop: 'var(--s3)' }}>
-        <h2 style={{ fontSize: 'var(--h3)' }}>Sign out</h2>
-        <button
-          type="button"
-          className="btn btn-ghost-danger"
-          style={{ marginTop: 'var(--s3)' }}
-          onClick={() => void signOut()}
-        >
-          Sign out
-        </button>
+          <section className="panel" aria-labelledby="signout-heading">
+            <h2
+              id="signout-heading"
+              style={{ fontSize: 'var(--fs-h3)', fontFamily: 'var(--font)', fontWeight: 800 }}
+            >
+              Sign out
+            </h2>
+            <p className="hint" style={{ marginTop: 'var(--s2)' }}>
+              End this console session on the shared device.
+            </p>
+            <button
+              type="button"
+              className="btn btn-ghost-danger"
+              style={{ marginTop: 'var(--s3)' }}
+              onClick={() => void signOut()}
+            >
+              <LogOut size={17} aria-hidden="true" /> Sign out
+            </button>
+          </section>
+        </aside>
       </div>
     </>
   )
