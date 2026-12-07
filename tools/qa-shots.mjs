@@ -329,15 +329,16 @@ const routes = {
   '13-admin-account': { path: '/admin/account', auth: 'admin' },
 }
 
+// Fluid sweep: intermediate widths instead of a fixed device checklist.
 const viewports = [
-  { name: 's320', width: 320, height: 640 },
-  { name: 'm360', width: 360, height: 800 },
-  { name: 'm390', width: 390, height: 844 },
-  { name: 'm430', width: 430, height: 932 },
-  { name: 't768', width: 768, height: 1024 },
-  { name: 't1024', width: 1024, height: 768 },
-  { name: 'd1366', width: 1366, height: 768 },
-  { name: 'l1920', width: 1920, height: 1080 },
+  { name: 'w340', width: 340, height: 760 },
+  { name: 'w480', width: 480, height: 820 },
+  { name: 'w620', width: 620, height: 900 },
+  { name: 'w760', width: 760, height: 980 },
+  { name: 'w900', width: 900, height: 820 },
+  { name: 'w1100', width: 1100, height: 800 },
+  { name: 'w1400', width: 1400, height: 840 },
+  { name: 'w1700', width: 1700, height: 900 },
   { name: 'land844', width: 844, height: 390, only: ['05-report-new', '12-admin-map'] },
 ]
 
@@ -386,15 +387,23 @@ async function main() {
           .goto(BASE + cfg.path, { waitUntil: 'domcontentloaded', timeout: 30_000 })
           .catch(() => {})
         await page.waitForTimeout(1800)
-        await page.screenshot({ path: path.join(outDir, `${vp.name}-${key}.png`), fullPage: false })
+        try {
+          await page.screenshot({ path: path.join(outDir, `${vp.name}-${key}.png`), fullPage: false })
+        } catch (err) {
+          console.log(`shot ${vp.name}-${key} viewport failed: ${err.message.split('\n')[0]}`)
+        }
         // Full page without stitching artifacts: resize the viewport to the
         // content height instead of using fullPage (headless-shell stitching
         // blanks out tall overflow-x:auto regions).
         const contentH = await page.evaluate(() => document.documentElement.scrollHeight)
-        const tall = Math.min(Math.max(contentH, vp.height), 4600)
+        const tall = Math.min(Math.max(contentH, vp.height), 3800)
         await page.setViewportSize({ width: vp.width, height: tall })
         await page.waitForTimeout(400)
-        await page.screenshot({ path: path.join(outDir, `${vp.name}-${key}-full.png`), fullPage: false })
+        try {
+          await page.screenshot({ path: path.join(outDir, `${vp.name}-${key}-full.png`), fullPage: false })
+        } catch (err) {
+          console.log(`shot ${vp.name}-${key}-full failed: ${err.message.split('\n')[0]}`)
+        }
         await page.setViewportSize({ width: vp.width, height: vp.height })
         await context.close()
         console.log(`shot ${vp.name}-${key}`)

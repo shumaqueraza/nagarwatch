@@ -1,22 +1,9 @@
 import { useState, type ReactNode } from 'react'
 import { Eye, EyeOff, Clock3, ImageOff, LockKeyhole } from 'lucide-react'
+import { BrandMark } from './BrandMark'
 import { statusIconSvg } from '../lib/mapIcons'
 import { STATUS_LABELS } from '../lib/status'
 import type { StatusId } from '../lib/types'
-
-function BrandMark() {
-  return (
-    <span className="brand">
-      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="16" fill="#1d261b" />
-        <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" fill="none" stroke="#354233" />
-        <path d="M32 12c-9 6-14 13-14 21a14 14 0 0 0 28 0c0-8-5-15-14-21z" fill="#c2e0b0" />
-        <path d="M32 20v26M32 30l-7-5M32 38l8-6" stroke="#0a0f0b" strokeWidth="3" strokeLinecap="round" fill="none" />
-      </svg>
-      NagarWatch
-    </span>
-  )
-}
 
 const BRAND_POINTS = [
   {

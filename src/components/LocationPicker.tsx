@@ -24,7 +24,11 @@ export function LocationPicker({ latitude, longitude, accuracyMeters, onChange }
 
   const useMyLocation = () => {
     if (!('geolocation' in navigator)) {
-      setGeoStatus('Location is not available in this browser. Tap the map to place the pin instead.')
+      setGeoStatus(
+        window.isSecureContext
+          ? 'Location is not available in this browser. Tap the map to place the pin instead.'
+          : 'Location needs a secure (HTTPS) page. Tap the map to place the pin instead.',
+      )
       return
     }
     setGeoBusy(true)
@@ -32,8 +36,10 @@ export function LocationPicker({ latitude, longitude, accuracyMeters, onChange }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setGeoBusy(false)
-        setGeoStatus(null)
+        // State flows down to LocationMap, which moves the marker and flies
+        // the map to the detected point at street zoom.
         onChange(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy)
+        setGeoStatus('Location found. Drag the pin if it needs adjusting.')
       },
       (err) => {
         setGeoBusy(false)

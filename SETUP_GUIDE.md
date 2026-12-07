@@ -194,26 +194,34 @@ In **Authentication → Sign In / Up**: for a quick local start you may disable
 Supabase's built-in email sender works on Free with strict hourly limits
 (Supabase branding on the emails cannot be removed on Free).
 
-### 3.6 Create the first administrator **[MANUAL — secure procedure]**
+### 3.6 Bootstrap the Super Admin (owner) **[MANUAL — secure procedure]**
 
-1. Open the app and **Sign up** normally with the email that will become the
-   admin (e.g. `admin@example.com`). Every new account is a `citizen` —
-   there is no self-service elevation anywhere in the code.
-2. In the Supabase dashboard open **SQL Editor** and run:
+1. Open the app and **Sign up** normally with the email that will be the owner
+   (e.g. `owner@example.com`). Every new account is a `citizen` — there is no
+   self-service elevation anywhere in the code.
+2. In the Supabase dashboard open **SQL Editor** and run (runs with table-owner
+   privileges and no JWT identity — exactly the context the design expects):
 
    ```sql
    update public.profiles
-   set role = 'admin'
-   where id = (select id from auth.users where email = 'admin@example.com');
+   set role = 'super_admin'
+   where id = (select id from auth.users where email = 'owner@example.com');
 
    -- verify
-   select email, p.role from public.profiles p
-   join auth.users u on u.id = p.id where p.role = 'admin';
+   select email, role from public.profiles where role = 'super_admin';
    ```
 
+3. Sign in as that account: **Access control** (admin → Account) is now
+   available. Only a super admin can appoint or remove ordinary
+   administrators — and super admin accounts are immutable through the app
+   (revoking/transferring is the same SQL-editor path, documented in
+   `SECURITY.md`). Every in-app role change is written to `public.role_audit`.
+
 This is the only supported path. Role changes are blocked at three levels for
-regular clients: no column-level grant on `role`, a trigger guard, and RLS.
-Never expose the service-role key in the browser to "promote" users.
+regular clients: no column-level grant on `role`, the `profiles_protect_role`
+trigger (now super-admin-only), and RLS. Never expose the service-role key in
+the browser to "promote" users. Applies once migration
+`20261207000015_super_admin.sql` has run (it is part of the ordered set).
 
 ---
 

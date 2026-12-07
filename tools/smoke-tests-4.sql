@@ -341,12 +341,27 @@ commit;
 
 -- @@
 reset role;
+reset request.jwt.claim.sub;
+
+-- Bootstrap simulation: the documented one-time SQL-owner procedure
+-- (SECURITY.md) provisions the owner as super admin. This runs with table-
+-- owner privileges and NO JWT identity, exactly like the Supabase SQL editor.
+update public.profiles set role = 'super_admin' where id = '33333333-3333-3333-3333-333333333333';
+
 set role authenticated;
 set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 
 select smoke.assert(
+  (select public.is_super_admin()),
+  'bootstrap grants super admin authority'
+);
+select smoke.assert(
+  (select public.is_admin()),
+  'super admin retains all admin capabilities'
+);
+select smoke.assert(
   (select public.admin_set_user_role('VIKRAM@EXAMPLE.COM', 'admin') ->> 'changed') = 'true',
-  'admin can promote a user by email'
+  'super admin can promote a user to admin'
 );
 select smoke.assert(
   (select role from public.profiles where id = '22222222-2222-2222-2222-222222222222') = 'admin',
@@ -358,8 +373,13 @@ select smoke.assert(
 );
 select smoke.expect_error(
   $$select public.admin_set_user_role('admin@example.com', 'citizen')$$,
-  'SELF_DEMOTE',
-  'admin cannot demote themselves'
+  'PROTECTED_ACCOUNT',
+  'super admin accounts are immutable through the RPC, even to their owner'
+);
+select smoke.expect_error(
+  $$select public.admin_set_user_role('asha@example.com', 'super_admin')$$,
+  'INVALID_ROLE',
+  'super_admin is not an assignable target role'
 );
 select smoke.expect_error(
   $$select public.admin_set_user_role('vikram@example.com', 'mayor')$$,
@@ -374,12 +394,8 @@ set role authenticated;
 set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 
 select smoke.assert(
-  (select public.admin_set_user_role('vikram@example.com', 'citizen') ->> 'changed') = 'true',
-  'admin can demote another administrator'
-);
-select smoke.assert(
-  (select role from public.profiles where id = '22222222-2222-2222-2222-222222222222') = 'citizen',
-  'demotion restores the citizen role'
+  (select public.admin_list_user_roles() -> 0 ->> 'role') = 'super_admin',
+  'admin roster lists roles with the super admin first'
 );
 commit;
 

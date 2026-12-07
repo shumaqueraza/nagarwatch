@@ -1,17 +1,13 @@
 import { Link } from 'react-router-dom'
+import { BrandMark } from './BrandMark'
 import { FloatingDock } from './FloatingDock'
 import { ADMIN_DOCK_ITEMS, CITIZEN_DOCK_ITEMS } from '../lib/navigation'
 import type { ReactNode } from 'react'
 
-function BrandMark({ to = '/' }: { to?: string }) {
+function BrandLink({ to = '/' }: { to?: string }) {
   return (
     <Link to={to} className="brand" aria-label="NagarWatch home">
-      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
-        <rect width="64" height="64" rx="16" fill="#1d261b" />
-        <rect x="0.5" y="0.5" width="63" height="63" rx="15.5" fill="none" stroke="#354233" />
-        <path d="M32 12c-9 6-14 13-14 21a14 14 0 0 0 28 0c0-8-5-15-14-21z" fill="#c2e0b0" />
-        <path d="M32 20v26M32 30l-7-5M32 38l8-6" stroke="#0a0f0b" strokeWidth="3" strokeLinecap="round" fill="none" />
-      </svg>
+      <BrandMark />
       NagarWatch
     </Link>
   )
@@ -26,7 +22,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
       </a>
       <div className="landing-nav">
         <div className="landing-nav-inner">
-          <BrandMark />
+          <BrandLink />
           <div className="landing-nav-actions">
             <Link to="/signin" className="btn btn-secondary btn-sm">
               Sign in
@@ -53,7 +49,7 @@ export function CitizenLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="topbar">
         <div className="topbar-inner">
-          <BrandMark to="/home" />
+          <BrandLink to="/home" />
         </div>
       </header>
       <main id="main-content" className="page">
@@ -73,7 +69,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="topbar">
         <div className="topbar-inner wide">
-          <BrandMark to="/admin" />
+          <BrandLink to="/admin" />
         </div>
       </header>
       <main id="main-content" className="admin-main">
