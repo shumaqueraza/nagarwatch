@@ -162,6 +162,8 @@ All migrations live in `supabase/migrations/` and run in filename order:
 20261206000013_storage.sql                  private bucket + storage RLS policies
 20261206000014_admin_roles.sql             admin role management RPCs + elevation guard
 20261207000015_super_admin.sql             super-admin hierarchy, role audit, immutable super admin
+20261207000016_admin_delete_report.sql    admin-only report deletion with cascade + gates
+20261207000015_super_admin.sql             super-admin hierarchy, role audit, immutable super admin
 ```
 
 **Option A — Supabase CLI [AUTOMATIC once linked]:**
@@ -175,7 +177,7 @@ npx supabase db push               # applies every migration in order
 **Option B — Dashboard SQL editor [MANUAL]:**
 
 Open **SQL Editor** in the Supabase dashboard, paste the content of each
-migration file **in the order listed above**, and run each one. All 15 files
+migration file **in the order listed above**, and run each one. All 16 files
 have been verified to apply cleanly, in order, on PostgreSQL 17 (the same
 engine Supabase runs).
 
@@ -432,7 +434,7 @@ Back in Supabase → **Authentication → URL Configuration**:
 ## L8. Pre-hosting checklist
 
 - [ ] Supabase project created (Free plan; no payment method added).
-- [ ] All 15 migrations applied in order (`npx supabase db push` or SQL editor).
+- [ ] All 16 migrations applied in order (`npx supabase db push` or SQL editor).
 - [ ] RLS verified (`rowsecurity = true` on every public table).
 - [ ] `report-images` bucket exists, private, JPEG-only, 5 MB limit, policies visible.
 - [ ] First admin account created by app signup and promoted via SQL Editor.
@@ -483,7 +485,7 @@ Back in Supabase → **Authentication → URL Configuration**:
    returns an error/empty result for B, and A's path fails RLS checks.
 4. Citizen B requesting AI analysis on A's report gets `FORBIDDEN` (403).
 
-The same isolation is asserted automatically by `npm run db:smoke` (117/117
+The same isolation is asserted automatically by `npm run db:smoke` (124/124
 passing) and covered by `npm run e2e` when credentials are configured.
 
 ### End-to-end tests **[AUTOMATIC once credentials exist]**

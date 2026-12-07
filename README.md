@@ -104,7 +104,7 @@ Open <http://localhost:5173>. Backend pages will complain until Supabase is set 
 The full walkthrough lives in **[SETUP_GUIDE.md](./SETUP_GUIDE.md)**. The gist:
 
 1. Create a free Supabase project. Copy the URL and publishable key.
-2. Apply the 15 migrations with `npx supabase db push --remote`, or paste them into the SQL editor in order.
+2. Apply the 16 migrations with `npx supabase db push --remote`, or paste them into the SQL editor in order.
 3. Set Auth redirect URLs for localhost and, later, your production domain.
 4. Sign up your admin account normally. Promote it in the SQL Editor, never from the browser.
 5. Optionally set Gemini secrets and deploy the two Edge Functions.
@@ -185,7 +185,7 @@ immutable through the RPC; ordinary admins cannot promote, demote or modify
 any account (including their own); signup is citizen-only; direct table writes
 are blocked by column grants plus the trigger layer. Bootstrap procedure:
 `SECURITY.md` and `SETUP_GUIDE.md` §3.6. Verified by the database smoke suite
-(117 assertions, `npm run db:smoke`).
+(124 assertions, `npm run db:smoke`).
 
 ## Measured bundle performance 📊
 

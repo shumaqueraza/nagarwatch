@@ -137,6 +137,17 @@ export async function adminSetUserRole(
   return data as RoleChangeResult
 }
 
+/**
+ * Permanently delete a report and its cascading metadata (timeline, images,
+ * review requests, AI jobs). Re-checks admin rights in the database. Storage
+ * objects are handled by the existing orphan cleanup path, not here.
+ */
+export async function adminDeleteReport(reportId: string): Promise<{ id: string; deleted: true }> {
+  const { data, error } = await supabase.rpc('admin_delete_report', { p_report_id: reportId })
+  if (error) throw toAppError(error)
+  return data as { id: string; deleted: true }
+}
+
 /** Distinct team names from history, used as datalist suggestions. */
 export async function adminTeamSuggestions(): Promise<string[]> {
   const { data, error } = await supabase

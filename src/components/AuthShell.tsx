@@ -72,9 +72,9 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         </div>
       </aside>
       <div className="auth-panel-wrap">
-        <div className="only-mobile" style={{ marginBottom: 'var(--s6)' }}>
+        <div className="only-mobile auth-mobile-brand">
           <span className="brand">
-            <BrandMark />
+            <BrandMark size={38} />
             NagarWatch
           </span>
         </div>

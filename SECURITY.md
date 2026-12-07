@@ -10,7 +10,7 @@ and `supabase/functions/` for the enforcement code).
 | --- | --- | --- |
 | Anonymous visitor | none | Sign up / sign in. Nothing else — all data RPCs require a JWT. |
 | Citizen | Supabase Auth (email/password) | Create/attach images to **own** reports; read **own** reports, public timeline, own images; request re-review of own resolved reports; request AI analysis on own report. |
-| Administrator | Supabase Auth + `profiles.role='admin'` (not suspended) | Everything above for **all** reports: queue, review, status transitions, teams, public updates, internal notes, resolution evidence, incident map, storage cleanup, AI analysis on any report. **Cannot** promote, demote, remove or modify any account's role, including their own. |
+| Administrator | Supabase Auth + `profiles.role='admin'` (not suspended) | Everything above for **all** reports: queue, review, status transitions, teams, public updates, internal notes, resolution evidence, incident map, permanent report deletion (`admin_delete_report`), storage cleanup, AI analysis on any report. **Cannot** promote, demote, remove or modify any account's role, including their own. |
 | Super Admin (owner) | Supabase Auth + `profiles.role='super_admin'` (not suspended) | Everything an administrator can do, plus role management: appoint ordinary administrators and demote them via `admin_set_user_role`. Super admin accounts themselves are **immutable** through the RPC — provisioning/revoking is a one-time SQL-owner procedure (§ Super Admin bootstrap). |
 | Edge Function (`report-ai-analysis`, `cleanup-report-images`) | Caller's JWT + service-role key server-side | The only components with provider keys; validate auth, ownership, consent, quotas, then act. |
 | Service role (key) | secret, server-side only | Used exclusively by the Edge Functions to bypass RLS **after** their own authorization checks. |
@@ -197,7 +197,7 @@ from public.role_audit
 order by created_at desc;
 ```
 
-Verified by the database smoke suite (`npm run db:smoke`, 117 assertions):
+Verified by the database smoke suite (`npm run db:smoke`, 124 assertions):
 an ordinary administrator cannot demote/remove/modify the super admin, cannot
 promote users, cannot change their own role; anon callers are blocked at the
 execute-grant layer; direct table writes are blocked by grants and the

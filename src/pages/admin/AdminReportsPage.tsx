@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { useAsyncData } from '../../hooks/useAsyncData'
 import { Link, useSearchParams } from 'react-router-dom'
 import { SearchX } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 import { adminListReports } from '../../lib/api/admin'
 import { StatusBadge } from '../../components/StatusBadge'
 import { EmptyState, Loading } from '../../components/EmptyState'
@@ -14,7 +15,7 @@ import { formatDate } from '../../lib/dates'
 import { CATEGORIES } from '../../lib/categories'
 import { STATUS_IDS, type CategoryId, type Paginated, type ReportListItem, type SeverityId, type StatusId } from '../../lib/types'
 
-const PAGE_SIZE = 25
+const PAGE_SIZE = 5
 
 const DATE_RANGES: Array<{ id: string; label: string; days: number | null }> = [
   { id: 'all', label: 'All time', days: null },
@@ -29,6 +30,8 @@ const DATE_RANGES: Array<{ id: string; label: string; days: number | null }> = [
  */
 export function AdminReportsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const location = useLocation()
+  const justDeleted = (location.state as { justDeleted?: string } | null)?.justDeleted
 
   const status = (searchParams.get('status') || '') as StatusId | ''
   const category = (searchParams.get('category') || '') as CategoryId | ''
@@ -84,6 +87,15 @@ export function AdminReportsPage() {
 
   return (
     <>
+      {justDeleted && (
+        <div role="status" className="banner banner-success">
+          <span className="banner-icon" aria-hidden="true">✓</span>
+          <div className="banner-body">
+            <strong>Report deleted.</strong> It has been removed for every account on
+            every device.
+          </div>
+        </div>
+      )}
       <div className="page-header">
         <div>
           <p className="eyebrow">Municipal console · queue</p>

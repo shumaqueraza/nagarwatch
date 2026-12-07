@@ -1247,6 +1247,22 @@ input[type='checkbox'], input[type='radio'] {
 
 .only-mobile { display: none; }
 .only-desktop { display: block; }
+.auth-mobile-brand {
+  text-align: center;
+  margin-inline: auto;
+  margin-bottom: clamp(1.5rem, 4vw, 2.25rem);
+}
+.auth-mobile-brand .brand {
+  justify-content: center;
+  font-size: 1.22rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+.auth-mobile-brand .brand svg {
+  width: 2.4rem;
+  height: 2.4rem;
+  filter: drop-shadow(0 6px 10px rgb(93 71 40 / 0.28));
+}
 
 /* Dock ------------------------------------------------------------------------ */
 .dock-wrap {
@@ -1397,7 +1413,7 @@ input[type='checkbox'], input[type='radio'] {
 .quick-category .gallery-icon { width: 2.2rem; height: 2.2rem; }
 
 /* Report lists ---------------------------------------------------------------- */
-.card-list { display: grid; gap: clamp(0.85rem, 2vw, 1.15rem); }
+.card-list { display: grid; gap: clamp(1.15rem, 2.8vw, 1.6rem); }
 .report-row {
   display: flex;
   gap: var(--s4);
@@ -2167,6 +2183,10 @@ table.queue { width: 100%; border-collapse: collapse; font-size: var(--fs-2); mi
   background: var(--clay-grad);
   border: 1px solid rgb(255 255 255 / 0.6);
   box-shadow: var(--clay-shadow-sm), var(--clay-hi-soft);
+}
+.workbench-danger {
+  background: linear-gradient(160deg, #f9e7dd 0%, #f2d8c9 100%);
+  border-color: rgb(221 169 143 / 0.6);
 }
 .workbench-title {
   display: flex;

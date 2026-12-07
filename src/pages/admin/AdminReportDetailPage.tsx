@@ -11,8 +11,9 @@ import {
   MessageSquare,
   NotebookPen,
   Sparkles,
+  Trash2,
 } from 'lucide-react'
-import { adminGetReport, adminReviewRequest, adminTeamSuggestions, adminUpdateReport } from '../../lib/api/admin'
+import { adminDeleteReport, adminGetReport, adminReviewRequest, adminTeamSuggestions, adminUpdateReport } from '../../lib/api/admin'
 import { attachReportImage, uploadReportImage } from '../../lib/api/reports'
 import { getSignedImageUrl } from '../../lib/signedUrl'
 import { processImageFile, reportImagePath, releasePreviewUrl, type ProcessedImage } from '../../lib/image'
@@ -113,6 +114,11 @@ export function AdminReportDetailPage() {
   const [notesBusy, setNotesBusy] = useState(false)
   const [notesError, setNotesError] = useState<unknown>(null)
   const [requestError, setRequestError] = useState<unknown>(null)
+
+  // --- deletion state
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteBusy, setDeleteBusy] = useState(false)
+  const [deleteError, setDeleteError] = useState<unknown>(null)
 
   if (loading) return <Loading label="Loading report…" />
   if (error) return <ErrorBanner error={error} onRetry={reload} />
@@ -254,6 +260,19 @@ export function AdminReportDetailPage() {
       void reload()
     } catch (err) {
       if (!guardConflict(err)) setRequestError(err)
+    }
+  }
+
+  const deleteReport = async () => {
+    setDeleteBusy(true)
+    setDeleteError(null)
+    try {
+      await adminDeleteReport(report.id)
+      navigate('/admin/reports?deleted=1', { replace: true, state: { justDeleted: report.id } })
+    } catch (err) {
+      setDeleteError(err)
+    } finally {
+      setDeleteBusy(false)
     }
   }
 
@@ -506,6 +525,46 @@ export function AdminReportDetailPage() {
               >
                 {detailsBusy ? 'Saving…' : 'Save details'}
               </button>
+            </section>
+
+            <section className="workbench-section workbench-danger" aria-labelledby="danger-heading">
+              {panelTitle(<Trash2 size={15} aria-hidden="true" />, 'Delete report')}
+              <p className="hint" style={{ margin: 0 }}>
+                Removes this report for every account on every device. The
+                timeline, image metadata, re-review request and AI job are
+                deleted with it. This action is final in the interface — use it
+                for spam, mis-filed or test reports only.
+              </p>
+              {!!deleteError && <ErrorBanner error={deleteError} compact />}
+              {confirmDelete ? (
+                <div className="form-actions row">
+                  <button
+                    type="button"
+                    className="btn btn-danger"
+                    onClick={() => void deleteReport()}
+                    disabled={deleteBusy}
+                  >
+                    {deleteBusy ? 'Deleting…' : 'Yes, delete permanently'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setConfirmDelete(false)}
+                    disabled={deleteBusy}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-ghost-danger btn-sm"
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={conflict}
+                >
+                  <Trash2 aria-hidden="true" /> Delete report…
+                </button>
+              )}
             </section>
 
             <section className="workbench-section">

@@ -60,7 +60,7 @@ describe('MyReportsPage states', () => {
   })
 
   it('shows an honest empty state with a next step', async () => {
-    getMyReports.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25 })
+    getMyReports.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 5 })
     renderPage()
     expect(await screen.findByText(/submitted any reports yet/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Report a problem/ })).toBeInTheDocument()
@@ -78,28 +78,44 @@ describe('MyReportsPage states', () => {
       items: [sampleReport('abc-1', 'in_progress'), sampleReport('abc-2', 'resolved')],
       total: 2,
       page: 1,
-      page_size: 25,
+      page_size: 5,
     })
     renderPage()
     expect(await screen.findByText('Overflowing bin - NW-ABC-1')).toBeInTheDocument()
     expect(screen.getAllByText('In progress').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Resolved').length).toBeGreaterThan(0)
-    expect(screen.getByText('2 reports')).toBeInTheDocument()
+    expect(screen.getByText(/1–2 of 2 reports/)).toBeInTheDocument()
+  })
+
+  it('pages reports five at a time', async () => {
+    const user = userEvent.setup()
+    getMyReports.mockResolvedValue({
+      items: [sampleReport('abc-1', 'pending'), sampleReport('abc-2', 'pending')],
+      total: 12,
+      page: 1,
+      page_size: 5,
+    })
+    renderPage('/reports')
+    await waitFor(() => expect(getMyReports).toHaveBeenCalledWith(1, 5, null))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    await waitFor(() => expect(getMyReports).toHaveBeenLastCalledWith(2, 5, null))
+    await user.click(screen.getByRole('button', { name: 'Previous' }))
+    await waitFor(() => expect(getMyReports).toHaveBeenLastCalledWith(1, 5, null))
   })
 
   it('passes the status filter from the URL to the server-side query', async () => {
-    getMyReports.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25 })
+    getMyReports.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 5 })
     renderPage('/reports?status=pending')
-    await waitFor(() => expect(getMyReports).toHaveBeenCalledWith(1, 25, 'pending'))
+    await waitFor(() => expect(getMyReports).toHaveBeenCalledWith(1, 5, 'pending'))
     expect(await screen.findByText(/No reports with this status/)).toBeInTheDocument()
   })
 
   it('filters via the status select', async () => {
     const user = userEvent.setup()
-    getMyReports.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 25 })
+    getMyReports.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 5 })
     renderPage()
     await waitFor(() => expect(getMyReports).toHaveBeenCalled())
     await user.selectOptions(screen.getByLabelText('Filter by status'), 'rejected')
-    await waitFor(() => expect(getMyReports).toHaveBeenLastCalledWith(1, 25, 'rejected'))
+    await waitFor(() => expect(getMyReports).toHaveBeenLastCalledWith(1, 5, 'rejected'))
   })
 })
